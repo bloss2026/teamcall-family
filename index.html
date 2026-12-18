@@ -195,6 +195,7 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 <button id="authSubmit" class="primary" type="submit">Anmelden</button>
 <div id="authError" class="auth-error"></div>
 </form>
+<button id="resendConfirmation" class="secondary hidden" type="button" style="width:100%;margin-top:-4px">Bestätigungs-E-Mail erneut senden</button>
 <div class="auth-note">TeamCall Family ist ein privater Familienbereich. Neue Mitglieder können nur mit einem persönlichen Einladungscode beitreten.</div>
 </div>
 </div>
@@ -490,6 +491,7 @@ function setAuthMode(mode){
  $("#usernameField").classList.toggle("hidden",!registering);
  $("#authSubmit").textContent=registering?"Konto erstellen":"Anmelden";
  $("#authPassword").autocomplete=registering?"new-password":"current-password";
+ $("#resendConfirmation").classList.add("hidden");
  clearError("#authError");
 }
 
@@ -503,6 +505,8 @@ function friendlyError(error){
 
  if(lower.includes("ersteinrichtung")||lower.includes("already been set up")||lower.includes("setup already"))
   return "Die Familien-Ersteinrichtung wurde bereits abgeschlossen. Bitte verwende euren Einladungscode.";
+ if(lower.includes("email not confirmed")||lower.includes("email_not_confirmed")||lower.includes("e-mail nicht bestätigt"))
+  return "Deine E-Mail-Adresse wurde noch nicht bestätigt. Öffne den Bestätigungslink aus der E-Mail und versuche es danach erneut.";
  if(lower.includes("invalid login")||lower.includes("invalid credentials"))
   return "E-Mail-Adresse oder Passwort ist nicht korrekt.";
  if(lower.includes("already registered"))
@@ -562,6 +566,8 @@ $("#authForm").addEventListener("submit",async event=>{
   }
  }catch(error){
   console.error(error);
+  const confirmationRequired=/(email not confirmed|email_not_confirmed|e-mail nicht bestätigt)/i.test(String(error?.message||""));
+  $("#resendConfirmation").classList.toggle("hidden",!confirmationRequired);
   if(state.user){
    showScreen("onboard");
    showError("#onboardError",friendlyError(error));
@@ -571,6 +577,24 @@ $("#authForm").addEventListener("submit",async event=>{
  }finally{
   state.busy=false;
   setBusy(form,false);
+ }
+});
+
+$("#resendConfirmation").addEventListener("click",async()=>{
+ const email=$("#authEmail").value.trim().toLowerCase();
+ if(!email){showError("#authError","Bitte gib zuerst deine E-Mail-Adresse ein.");return;}
+
+ const button=$("#resendConfirmation");
+ button.disabled=true;
+ try{
+  const {error}=await db.auth.resend({type:"signup",email});
+  if(error)throw error;
+  showError("#authError","Die Bestätigungs-E-Mail wurde erneut gesendet. Prüfe auch deinen Spam-Ordner.");
+ }catch(error){
+  console.error("Bestätigungs-E-Mail konnte nicht gesendet werden:",error);
+  showError("#authError",friendlyError(error));
+ }finally{
+  button.disabled=false;
  }
 });
 

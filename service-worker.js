@@ -46,16 +46,19 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then(response => {
+      (async () => {
+        try {
+          const response = await fetch(request);
           if (response.ok) {
-            caches.open(CACHE_NAME)
-              .then(cache => cache.put(INDEX_URL, response.clone()))
-              .catch(error => console.error("App-Shell konnte nicht aktualisiert werden:", error));
+            try {
+              const cache = await caches.open(CACHE_NAME);
+              await cache.put(INDEX_URL, response.clone());
+            } catch (error) {
+              console.error("App-Shell konnte nicht aktualisiert werden:", error);
+            }
           }
           return response;
-        })
-        .catch(async () => {
+        } catch (error) {
           const cachedPage = await caches.match(INDEX_URL);
           if (cachedPage) return cachedPage;
 
@@ -63,7 +66,8 @@ self.addEventListener("fetch", event => {
             "<!doctype html><html lang=\"de\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TeamCall Family</title><body style=\"font:16px sans-serif;background:#fff8f1;color:#393342;padding:2rem\"><h1>TeamCall Family</h1><p>Diese App benötigt beim ersten Öffnen eine Internetverbindung. Bitte verbinde dich und lade die Seite erneut.</p></body></html>",
             { headers: { "Content-Type": "text/html; charset=utf-8" } }
           );
-        })
+        }
+      })()
     );
     return;
   }
@@ -71,18 +75,22 @@ self.addEventListener("fetch", event => {
   if (!SHELL_URLS.has(request.url)) return;
 
   event.respondWith(
-    fetch(request)
-      .then(response => {
+    (async () => {
+      try {
+        const response = await fetch(request);
         if (response.ok) {
-          caches.open(CACHE_NAME)
-            .then(cache => cache.put(request, response.clone()))
-            .catch(error => console.error("PWA-App-Shell-Datei konnte nicht gespeichert werden:", error));
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          } catch (error) {
+            console.error("PWA-App-Shell-Datei konnte nicht gespeichert werden:", error);
+          }
         }
         return response;
-      })
-      .catch(async () => {
+      } catch (error) {
         const cachedFile = await caches.match(request);
         return cachedFile || Response.error();
-      })
+      }
+    })()
   );
 });
