@@ -1021,6 +1021,22 @@ $("#chatForm").addEventListener("submit",async event=>{
    if(!rpcMessageId){
    throw new Error("Die Nachricht wurde ohne Nachrichten-ID gesendet.");
   }
+   const localMessage={
+  id:rpcMessageId,
+  family_id:state.family.id,
+  sender_id:state.user.id,
+  text:textValue,
+  created_at:new Date().toISOString()
+   };
+   const existingIndex=state.messages.findIndex(message=>message.id===rpcMessageId);
+   if(existingIndex>=0){
+  state.messages[existingIndex]=localMessage;
+   }else{
+  state.messages=[...state.messages,localMessage]
+   .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+   }
+   await writeLocalChatMessages(state.family.id,[localMessage]);
+   renderMessages();
   input.value="";
  }catch(error){
   console.error("Nachricht konnte nicht gesendet werden:",error);
@@ -1412,7 +1428,10 @@ async function subscribeRealtime(){
     .order("created_at",{ascending:true}).limit(150);
    if(error)throw error;
    if(state.family?.id!==familyId)return;
-   state.messages=data||[];
+   const localMessages=await readLocalChatMessages(familyId);
+   const byId=new Map([...localMessages,...(data||[])].map(message=>[message.id,message]));
+   state.messages=[...byId.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+   await writeLocalChatMessages(familyId,data||[]);
    renderMessages();
    $("#statMessages").textContent=state.messages.length;
   }catch(error){console.error("Familiennachrichten konnten nicht aktualisiert werden:",error)}
