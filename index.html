@@ -189,6 +189,7 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .chat-sidebar .card-head{display:flex;padding:14px 16px 8px}
 .mobile-chat-search{display:block;width:calc(100% - 24px);margin:6px 12px 10px;border:0;border-radius:18px;background:#f0f2f5;padding:9px 13px;font-size:16px;outline:none}
 .chat-target-member{height:auto;font-size:14px;padding:12px 14px;text-align:left;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #f3eeee}
+.chat-target-member,.chat-target-member *{pointer-events:auto}
 .chat-target-member.active{box-shadow:inset 3px 0 #d77e9c}
 .chat-card{display:none}
 .chat-layout.mobile-detail .chat-sidebar{display:none}
@@ -1048,10 +1049,10 @@ document.addEventListener("click",event=>{
   setActiveChatMessages();
   renderChatTargets();
   renderMessages();
-  markActiveConversationRead();
   if(window.matchMedia("(max-width:720px)").matches){
    document.querySelector(".chat-layout")?.classList.add("mobile-detail");
   }
+  markActiveConversationRead();
   return;
  }
  if(userTarget){
@@ -1059,10 +1060,10 @@ document.addEventListener("click",event=>{
   setActiveChatMessages();
   renderChatTargets();
   renderMessages();
-  markActiveConversationRead();
   if(window.matchMedia("(max-width:720px)").matches){
    document.querySelector(".chat-layout")?.classList.add("mobile-detail");
   }
+  markActiveConversationRead();
  }
 });
 
