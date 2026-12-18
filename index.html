@@ -134,6 +134,13 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .chat-target-list{display:grid;gap:3px;max-height:560px;overflow:auto}
 .chat-target-member{border:0;border-bottom:1px solid #f3eeee;background:#fff;border-radius:0;padding:12px 8px;text-align:left;font-weight:700;width:100%}
 .chat-target-member.active{background:#fff0f2;color:#bd6d88}
+.chat-target-member{position:relative}
+.chat-target-copy{display:block;min-width:0}
+.chat-target-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-target-preview{display:block;color:#8d8790;font-size:11px;font-weight:500;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-target-member.unread .chat-target-name{font-weight:800}
+.chat-target-member.unread .chat-target-preview{color:#4c4650;font-weight:700}
+.chat-unread-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d77e9c;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
 .mobile-chat-search{display:none}
 .check{width:19px;height:19px;accent-color:#df91aa}
 .task-row.done .row-content strong{text-decoration:line-through;color:#aaa}
@@ -991,9 +998,26 @@ function renderChatTargets(){
  const familyActive=state.chatTarget.type==="family";
  $("#chatTargets").innerHTML=`<button type="button" class="chat-target ${familyActive?"active":""}" data-chat-target="family">Familienchat</button>`+
   state.members.filter(member=>member.user_id!==state.user?.id).map(member=>`<button type="button" class="chat-target ${state.chatTarget.userId===member.user_id?"active":""}" data-chat-target-user="${escapeHTML(member.user_id)}">${escapeHTML(member.display_name)}</button>`).join("");
- $("#chatTargetMembers").innerHTML=`<button type="button" class="chat-target-member ${familyActive?"active":""}" data-chat-target="family">👨‍👩‍👧‍👦 &nbsp;Familienchat</button>`+
-  state.members.filter(member=>member.user_id!==state.user?.id).map(member=>`
-   <button type="button" class="chat-target-member ${state.chatTarget.userId===member.user_id?"active":""}" data-chat-target-user="${escapeHTML(member.user_id)}">${escapeHTML(member.emoji||"👤")} &nbsp;${escapeHTML(member.display_name)}</button>`).join("");
+ const familyMessages=(state.allMessages||[]).filter(message=>!isDirectChatMessage(message));
+ const familyUnread=familyMessages.filter(message=>{
+  if(message.sender_id===state.user?.id)return false;
+  const receipt=state.chatRecipients.find(recipient=>recipient.message_id===message.id&&recipient.recipient_id===state.user?.id);
+  return !receipt?.read_at;
+ }).length;
+ const familyLast=familyMessages[familyMessages.length-1];
+ const familyPreview=familyLast?.text||"Noch keine Nachrichten";
+ $("#chatTargetMembers").innerHTML=`<button type="button" class="chat-target-member ${familyActive?"active":""} ${familyUnread?"unread":""}" data-chat-target="family"><span class="chat-target-copy"><span class="chat-target-name">👨‍👩‍👧‍👦 &nbsp;Familienchat</span><span class="chat-target-preview">${escapeHTML(familyPreview)}</span></span>${familyUnread?`<span class="chat-unread-badge">${familyUnread}</span>`:""}</button>`+
+  state.members.filter(member=>member.user_id!==state.user?.id).map(member=>{
+   const direct=(state.allMessages||[]).filter(message=>isDirectChatMessage(message)&&
+    ((message.sender_id===state.user.id&&message.recipient_id===member.user_id)||(message.recipient_id===state.user.id&&message.sender_id===member.user_id)));
+   const unread=direct.filter(message=>{
+    if(message.sender_id===state.user?.id)return false;
+    const receipt=state.chatRecipients.find(recipient=>recipient.message_id===message.id&&recipient.recipient_id===state.user?.id);
+    return !receipt?.read_at;
+   }).length;
+   const last=direct[direct.length-1];
+   return `<button type="button" class="chat-target-member ${state.chatTarget.userId===member.user_id?"active":""} ${unread?"unread":""}" data-chat-target-user="${escapeHTML(member.user_id)}"><span class="chat-target-copy"><span class="chat-target-name">${escapeHTML(member.emoji||"👤")} &nbsp;${escapeHTML(member.display_name)}</span><span class="chat-target-preview">${escapeHTML(last?.text||"Noch keine Nachrichten")}</span></span>${unread?`<span class="chat-unread-badge">${unread}</span>`:""}</button>`;
+  }).join("");
  const directMember=state.members.find(member=>member.user_id===state.chatTarget.userId);
  $("#chatTitle").textContent=familyActive?"Familienchat 💬":`Chat mit ${directMember?.display_name||"Familienmitglied"} 💬`;
  $("#chatSubtitle").textContent=familyActive?"Alle Familienmitglieder":"Persönlicher Einzelchat";
@@ -1124,6 +1148,11 @@ function renderMessages(){
    message.__readRequested=true;
    const {error}=await db.rpc("tc_acknowledge_message",{p_message_id:message.id,p_read:true});
    if(error)console.error("Lesebestätigung konnte nicht gespeichert werden:",error);
+    else{
+     const recipient=state.chatRecipients.find(item=>item.message_id===message.id&&item.recipient_id===state.user?.id);
+     if(recipient)recipient.read_at=new Date().toISOString();
+     renderChatTargets();
+    }
   });
  }
 }
