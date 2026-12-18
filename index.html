@@ -120,6 +120,12 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .chat-compose{display:flex;gap:9px;border-top:1px solid var(--line);padding-top:15px}
 .chat-compose input{flex:1;min-width:0;border:1px solid var(--line);border-radius:13px;padding:12px}
 .chat-compose button{border:0;border-radius:13px;background:#e99db5;color:white;padding:0 17px;font-weight:800}
+.chat-targets{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.chat-target{border:1px solid var(--line);background:#fff;border-radius:13px;padding:9px 12px;white-space:nowrap;font-weight:800;color:#817987}
+.chat-target.active{background:#fff0f2;border-color:#f1becd;color:#bd6d88}
+.chat-target-list{display:grid;gap:8px}
+.chat-target-member{border:1px solid var(--line);background:#fff;border-radius:13px;padding:10px 12px;text-align:left;font-weight:700}
+.chat-target-member.active{background:#fff0f2;border-color:#f1becd;color:#bd6d88}
 .check{width:19px;height:19px;accent-color:#df91aa}
 .task-row.done .row-content strong{text-decoration:line-through;color:#aaa}
 .task-row .row-content{min-width:0}
@@ -310,8 +316,8 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 
 <section id="page-chat" class="page">
 <div class="chat-layout">
-<div class="card chat-card"><div class="card-head"><h2>Familienchat 💬</h2><small>Nur eure Familie</small></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Schreibt etwas Nettes …" required><button type="submit">Senden</button></form></div>
-<div class="card"><div class="card-head"><h2>Gemeinsam verbunden</h2></div><div id="chatMembers" class="member-list" style="grid-template-columns:1fr"></div><div class="notice" style="margin-top:15px">Eure Nachrichten werden in eurem privaten Familienbereich gespeichert und mit den angemeldeten Familienmitgliedern synchronisiert.</div></div>
+<div class="card chat-card"><div id="chatTargets" class="chat-targets"></div><div class="card-head"><h2 id="chatTitle">Familienchat 💬</h2><small id="chatSubtitle">Alle Familienmitglieder</small></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Schreibt etwas Nettes …" required><button type="submit">Senden</button></form></div>
+<div class="card"><div class="card-head"><h2>Chat auswählen</h2></div><div id="chatTargetMembers" class="chat-target-list"></div><div class="notice" style="margin-top:15px">Familienchat oder persönlicher Einzelchat mit einem Familienmitglied auswählen.</div></div>
 </div>
 </section>
 
@@ -423,7 +429,7 @@ const $$=selector=>[...document.querySelectorAll(selector)];
 let pendingInstallPrompt=null;
 
 const state={
- user:null,family:null,myMember:null,members:[],messages:[],chatRecipients:[],
+ user:null,family:null,myMember:null,members:[],messages:[],allMessages:[],chatRecipients:[],chatTarget:{type:"family",userId:null},
  tasks:[],events:[],channel:null,authMode:"login",busy:false
 };
 
@@ -897,7 +903,8 @@ async function loadAll(){
  const serverMessages=results[1].data||[];
  const localMessages=await readLocalChatMessages(state.family.id);
  const byId=new Map([...localMessages,...serverMessages].map(message=>[message.id,message]));
- state.messages=[...byId.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ state.allMessages=[...byId.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ setActiveChatMessages();
  await writeLocalChatMessages(state.family.id,serverMessages);
  state.tasks=results[2].data||[];
  state.events=results[3].data||[];
@@ -913,12 +920,60 @@ async function loadAll(){
 
 function renderAll(){
  renderMembers();
+ renderChatTargets();
  renderMessages();
  renderTasks();
  renderEvents();
  renderDashboard();
  renderTaskOwners();
 }
+
+function isDirectChatMessage(message){
+ return message.conversation_type==="direct";
+}
+
+function setActiveChatMessages(){
+ if(state.chatTarget.type==="family"){
+  state.messages=(state.allMessages||[]).filter(message=>!isDirectChatMessage(message));
+ }else{
+  const otherId=state.chatTarget.userId;
+  state.messages=(state.allMessages||[]).filter(message=>
+   isDirectChatMessage(message) &&
+   ((message.sender_id===state.user.id && message.recipient_id===otherId) ||
+    (message.recipient_id===state.user.id && message.sender_id===otherId))
+  );
+ }
+}
+
+function renderChatTargets(){
+ if(!$("#chatTargets"))return;
+ const familyActive=state.chatTarget.type==="family";
+ $("#chatTargets").innerHTML=`<button type="button" class="chat-target ${familyActive?"active":""}" data-chat-target="family">Familienchat</button>`+
+  state.members.filter(member=>member.user_id!==state.user?.id).map(member=>`<button type="button" class="chat-target ${state.chatTarget.userId===member.user_id?"active":""}" data-chat-target-user="${escapeHTML(member.user_id)}">${escapeHTML(member.display_name)}</button>`).join("");
+ $("#chatTargetMembers").innerHTML=state.members.filter(member=>member.user_id!==state.user?.id).map(member=>`
+  <button type="button" class="chat-target-member ${state.chatTarget.userId===member.user_id?"active":""}" data-chat-target-user="${escapeHTML(member.user_id)}">💬 ${escapeHTML(member.display_name)}</button>`).join("")||'<div class="empty">Noch keine weiteren Mitglieder.</div>';
+ const directMember=state.members.find(member=>member.user_id===state.chatTarget.userId);
+ $("#chatTitle").textContent=familyActive?"Familienchat 💬":`Chat mit ${directMember?.display_name||"Familienmitglied"} 💬`;
+ $("#chatSubtitle").textContent=familyActive?"Alle Familienmitglieder":"Persönlicher Einzelchat";
+}
+
+document.addEventListener("click",event=>{
+ const familyTarget=event.target.closest("[data-chat-target='family']");
+ const userTarget=event.target.closest("[data-chat-target-user]");
+ if(familyTarget){
+  state.chatTarget={type:"family",userId:null};
+  setActiveChatMessages();
+  renderChatTargets();
+  renderMessages();
+  return;
+ }
+ if(userTarget){
+  state.chatTarget={type:"direct",userId:userTarget.dataset.chatTargetUser};
+  setActiveChatMessages();
+  renderChatTargets();
+  renderMessages();
+ }
+});
 
 /* MITGLIEDER */
 function memberHTML(member){
@@ -1013,10 +1068,13 @@ $("#chatForm").addEventListener("submit",async event=>{
  setBusy(form,true);
 
  try{
-  const {data:rpcMessageId,error}=await db.rpc("tc_send_family_message",{
-   p_family_id:state.family.id,
-   p_text:textValue
-  });
+   let rpcName="tc_send_family_message";
+   let rpcArgs={p_family_id:state.family.id,p_text:textValue};
+   if(state.chatTarget.type==="direct"){
+  rpcName="tc_send_direct_message";
+  rpcArgs={p_family_id:state.family.id,p_recipient_id:state.chatTarget.userId,p_text:textValue};
+   }
+   const {data:rpcMessageId,error}=await db.rpc(rpcName,rpcArgs);
    if(error)throw error;
    if(!rpcMessageId){
    throw new Error("Die Nachricht wurde ohne Nachrichten-ID gesendet.");
@@ -1026,15 +1084,18 @@ $("#chatForm").addEventListener("submit",async event=>{
   family_id:state.family.id,
   sender_id:state.user.id,
   text:textValue,
+  conversation_type:state.chatTarget.type==="direct"?"direct":"family",
+  recipient_id:state.chatTarget.type==="direct"?state.chatTarget.userId:null,
   created_at:new Date().toISOString()
    };
-   const existingIndex=state.messages.findIndex(message=>message.id===rpcMessageId);
+   const existingIndex=(state.allMessages||[]).findIndex(message=>message.id===rpcMessageId);
    if(existingIndex>=0){
-  state.messages[existingIndex]=localMessage;
+  state.allMessages[existingIndex]=localMessage;
    }else{
-  state.messages=[...state.messages,localMessage]
+  state.allMessages=[...(state.allMessages||[]),localMessage]
    .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
    }
+   setActiveChatMessages();
    await writeLocalChatMessages(state.family.id,[localMessage]);
    renderMessages();
   input.value="";
@@ -1430,7 +1491,8 @@ async function subscribeRealtime(){
    if(state.family?.id!==familyId)return;
    const localMessages=await readLocalChatMessages(familyId);
    const byId=new Map([...localMessages,...(data||[])].map(message=>[message.id,message]));
-   state.messages=[...byId.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+   state.allMessages=[...byId.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+   setActiveChatMessages();
    await writeLocalChatMessages(familyId,data||[]);
    renderMessages();
    $("#statMessages").textContent=state.messages.length;
