@@ -1,7 +1,8 @@
 "use strict";
 
 const CACHE_PREFIX = "teamcall-family-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v13";
+const CACHE_NAME = CACHE_PREFIX + "v15";
+const PUSH_URL = "./";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -40,6 +41,38 @@ self.addEventListener("message", event => {
   if (event.data?.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
+});
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {}
+
+  const title = payload.title || "Neue TeamCall-Nachricht";
+  const options = {
+    body: payload.body || "Du hast eine neue Nachricht.",
+    icon: "./icon-192.png",
+    badge: "./icon-192.png",
+    tag: payload.tag || "teamcall-message",
+    data: { url: payload.url || PUSH_URL }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const targetUrl = new URL(event.notification.data?.url || PUSH_URL, self.location.origin).href;
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(windowClients => {
+      const existing = windowClients.find(client => client.url.startsWith(self.location.origin));
+      if (existing) {
+        return existing.focus().then(client => client?.navigate(targetUrl));
+      }
+      return clients.openWindow(targetUrl);
+    })
+  );
 });
 
 self.addEventListener("fetch", event => {
