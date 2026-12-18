@@ -116,6 +116,7 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .chat-card{display:flex;flex-direction:column;min-height:0;border:0;border-radius:0;box-shadow:none;background:#f8f6f3}
 .chat-header{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#fff;border-bottom:1px solid var(--line)}
 .chat-header-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff0f2;font-size:20px}
+.chat-back{display:none;border:0;background:transparent;color:inherit;font-size:22px;padding:2px 4px}
 .chat-header-text h2{font:800 16px Manrope;margin:0}
 .chat-header-text small{color:var(--muted)}
 .chat-messages{flex:1;display:flex;flex-direction:column;gap:7px;overflow:auto;padding:22px 28px;background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.55),transparent 32%),#f7f3ef}
@@ -133,6 +134,7 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .chat-target-list{display:grid;gap:3px;max-height:560px;overflow:auto}
 .chat-target-member{border:0;border-bottom:1px solid #f3eeee;background:#fff;border-radius:0;padding:12px 8px;text-align:left;font-weight:700;width:100%}
 .chat-target-member.active{background:#fff0f2;color:#bd6d88}
+.mobile-chat-search{display:none}
 .check{width:19px;height:19px;accent-color:#df91aa}
 .task-row.done .row-content strong{text-decoration:line-through;color:#aaa}
 .task-row .row-content{min-width:0}
@@ -175,13 +177,30 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .nav button{padding:8px 5px;flex-direction:column;gap:2px;font-size:9px;flex:1;text-align:center}
 .nav button span:first-child{font-size:19px;width:auto}
 .main{margin:0;width:100%;padding:20px 15px 95px}
-.chat-layout{grid-template-columns:86px minmax(0,1fr);height:calc(100vh - 185px);max-height:none;border-radius:16px}
-.chat-sidebar{padding:8px 5px}
-.chat-sidebar .card-head{display:none}
-.chat-target-member{font-size:0;padding:10px 5px;text-align:center}
-.chat-target-member::first-letter{font-size:18px}
-.chat-messages{padding:16px 12px}
-.message{max-width:86%}
+.chat-layout{grid-template-columns:1fr;height:calc(100dvh - 175px);min-height:430px;max-height:none;border-radius:14px}
+.chat-sidebar{display:block;padding:0;overflow-y:auto;border-right:0;background:#fff}
+.chat-sidebar .card-head{display:flex;padding:14px 16px 8px}
+.mobile-chat-search{display:block;width:calc(100% - 24px);margin:6px 12px 10px;border:0;border-radius:18px;background:#f0f2f5;padding:9px 13px;font-size:16px;outline:none}
+.chat-target-member{height:auto;font-size:14px;padding:12px 14px;text-align:left;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #f3eeee}
+.chat-target-member.active{box-shadow:inset 3px 0 #d77e9c}
+.chat-card{display:none}
+.chat-layout.mobile-detail .chat-sidebar{display:none}
+.chat-layout.mobile-detail{grid-template-columns:1fr}
+.chat-layout.mobile-detail .chat-card{display:flex}
+.chat-header{padding:9px 10px;min-height:58px;background:#d77e9c;color:#fff}
+.chat-header .chat-header-text small{color:#fff;opacity:.85}
+.chat-back{display:grid!important}
+.chat-header-avatar{width:38px;height:38px;font-size:18px}
+.chat-header-text{min-width:0}
+.chat-header-text h2{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-header-text small{font-size:10px}
+.chat-messages{padding:12px 8px 16px;overscroll-behavior:contain;background:#fff8f1}
+.message{max-width:88%;font-size:13px}
+.message.mine{background:#ffd5bd}
+.message p{font-size:13px}
+.chat-compose{gap:6px;padding:8px}
+.chat-compose input{padding:10px 12px;font-size:16px}
+.chat-compose button{padding:0 12px;font-size:13px;background:#d77e9c}
 .topbar{align-items:flex-start}
 .top-actions .secondary{display:none}
 .stats{gap:10px}
@@ -194,6 +213,13 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .chat-card{min-height:490px}
 }
 @media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.topbar h1{font-size:23px}.inline-fields{grid-template-columns:1fr}}
+@media(max-width:720px){
+ .main:has(#page-chat.active){height:calc(100dvh - 68px);padding:0}
+ .main:has(#page-chat.active) .topbar{display:none}
+ #page-chat.active{height:calc(100dvh - 68px)}
+ .chat-layout{height:100%;min-height:360px;border-radius:0;border-left:0;border-right:0}
+ .chat-compose button{min-width:62px}
+}
 </style>
 </head>
 <body>
@@ -331,8 +357,8 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 
 <section id="page-chat" class="page">
 <div class="chat-layout">
-<aside class="chat-sidebar"><div class="card-head"><h2>Chats</h2></div><div id="chatTargets" class="chat-targets"></div><div id="chatTargetMembers" class="chat-target-list"></div></aside>
-<div class="card chat-card"><div class="chat-header"><div class="chat-header-avatar" id="chatHeaderAvatar">💗</div><div class="chat-header-text"><h2 id="chatTitle">Familienchat 💬</h2><small id="chatSubtitle">Alle Familienmitglieder</small></div></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Nachricht" required><button type="submit">Senden</button></form></div>
+<aside class="chat-sidebar"><div class="card-head"><h2>Chats</h2></div><input id="chatMobileSearch" class="mobile-chat-search" type="search" placeholder="Chats durchsuchen" autocomplete="off"><div id="chatTargets" class="chat-targets"></div><div id="chatTargetMembers" class="chat-target-list"></div></aside>
+<div class="card chat-card"><div class="chat-header"><button type="button" id="chatBack" class="chat-back" aria-label="Zurück zur Chatübersicht">←</button><div class="chat-header-avatar" id="chatHeaderAvatar">💗</div><div class="chat-header-text"><h2 id="chatTitle">Familienchat 💬</h2><small id="chatSubtitle">Alle Familienmitglieder</small></div></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Nachricht" required><button type="submit">Senden</button></form></div>
 </div>
 </section>
 
@@ -982,6 +1008,9 @@ document.addEventListener("click",event=>{
   setActiveChatMessages();
   renderChatTargets();
   renderMessages();
+  if(window.matchMedia("(max-width:720px)").matches){
+   document.querySelector(".chat-layout")?.classList.add("mobile-detail");
+  }
   return;
  }
  if(userTarget){
@@ -989,7 +1018,23 @@ document.addEventListener("click",event=>{
   setActiveChatMessages();
   renderChatTargets();
   renderMessages();
+  if(window.matchMedia("(max-width:720px)").matches){
+   document.querySelector(".chat-layout")?.classList.add("mobile-detail");
+  }
  }
+});
+
+document.addEventListener("click",event=>{
+ if(event.target.closest("#chatBack")){
+  document.querySelector(".chat-layout")?.classList.remove("mobile-detail");
+ }
+});
+
+$("#chatMobileSearch")?.addEventListener("input",event=>{
+ const query=event.target.value.trim().toLowerCase();
+ $$("#chatTargetMembers .chat-target-member").forEach(button=>{
+  button.hidden=Boolean(query)&&!button.textContent.toLowerCase().includes(query);
+ });
 });
 
 /* MITGLIEDER */
@@ -1395,6 +1440,9 @@ function showPage(page){
  $("#pageSubtitle").textContent=pageInfo[page][2];
 
  if(page==="chat"){
+  if(window.matchMedia("(max-width:720px)").matches){
+   document.querySelector(".chat-layout")?.classList.remove("mobile-detail");
+  }
   const chat=$("#chatMessages");
   chat.scrollTop=chat.scrollHeight;
  }
