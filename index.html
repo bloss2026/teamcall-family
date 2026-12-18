@@ -9,6 +9,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TeamCall Family">
+<meta name="description" content="TeamCall Family – dein privater Familienbereich für Chat, Aufgaben und gemeinsame Termine.">
+<meta property="og:title" content="TeamCall.Family">
+<meta property="og:description" content="Privater Familienbereich für TeamCall Family.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bloss2026.github.io/teamcall-family/">
+<meta property="og:image" content="https://bloss2026.github.io/teamcall-family/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="TeamCall.Family">
+<meta name="twitter:description" content="Privater Familienbereich für TeamCall Family.">
+<link rel="canonical" href="https://bloss2026.github.io/teamcall-family/">
 <title>TeamCall Family – Family Dreamworld</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -289,7 +299,7 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 
 <section id="page-members" class="page">
 <div class="card"><div class="card-head"><h2>Alle Familienmitglieder</h2><small id="memberCount"></small></div><div id="membersList" class="member-list"></div></div>
-<div class="card" style="margin-top:18px"><div class="card-head"><h2>Weitere Familienmitglieder einladen</h2></div><p class="subtitle">Jede Person registriert sich mit einer eigenen E-Mail-Adresse und tritt anschließend mit eurem Familiencode bei.</p><div class="code-display"><small>Euer persönlicher Familiencode</small><strong id="memberInviteCode">——</strong><button class="primary" id="copyInviteMembers">Einladungscode kopieren</button></div></div>
+<div class="card" style="margin-top:18px"><div class="card-head"><h2>Weitere Familienmitglieder einladen</h2></div><p class="subtitle">Jede Person registriert sich mit einer eigenen E-Mail-Adresse und tritt anschließend mit eurem Familiencode bei.</p><div class="code-display"><small>Euer persönlicher Familiencode</small><strong id="memberInviteCode">——</strong><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="primary" id="copyInviteMembers">Einladungscode kopieren</button><button class="secondary" id="whatsappInviteMembers" type="button">📱 Per WhatsApp senden</button></div></div><p class="subtitle" style="font-size:11px;margin:10px 0 0;text-align:center">WhatsApp kann in Freitextnachrichten keinen frei benannten Link setzen. „TeamCall.Family“ erscheint deshalb als Markenname in der Nachricht bzw. Vorschau; die PWA-Adresse bleibt als klickbarer Link enthalten.</p></div>
 <div class="card" style="margin-top:18px"><div class="card-head"><h2>Dein Familienprofil</h2></div>
 <form id="profileForm" class="form-card" style="max-width:480px">
 <div class="field"><label>Anzeigename</label><input id="profileName" required maxlength="40"></div>
@@ -358,11 +368,39 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 
 const SUPABASE_URL="https://hxkrsgbifvnidojuadqa.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_Okz1BAvpW8Stqq-kYvavkg_o9O0Q4tr";
+const PWA_URL="https://bloss2026.github.io/teamcall-family/";
 
 if("serviceWorker" in navigator&&window.isSecureContext){
  window.addEventListener("load",()=>{
-  navigator.serviceWorker.register("./service-worker.js")
+  navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"})
+   .then(registration=>{
+    registration.update().catch(error=>console.warn("PWA-Aktualisierung konnte nicht geprüft werden:",error));
+
+    registration.addEventListener("updatefound",()=>{
+     const newWorker=registration.installing;
+     if(!newWorker)return;
+
+     newWorker.addEventListener("statechange",()=>{
+      if(newWorker.state==="installed"&&navigator.serviceWorker.controller){
+       newWorker.postMessage({type:"SKIP_WAITING"});
+      }
+     });
+    });
+   })
    .catch(error=>console.error("Service Worker konnte nicht registriert werden:",error));
+
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+   if(refreshing)return;
+   refreshing=true;
+   window.location.reload();
+  });
+
+  setInterval(()=>{
+   navigator.serviceWorker.getRegistration().then(registration=>{
+    registration?.update().catch(error=>console.warn("PWA-Aktualisierung konnte nicht geprüft werden:",error));
+   });
+  },60*1000);
  });
 }else{
  console.warn("PWA-Installation benötigt HTTPS oder localhost und Service-Worker-Unterstützung.");
@@ -1214,6 +1252,36 @@ async function copyInvite(){
 
 ["copyInviteTop","copyInviteHome","copyInviteMembers","copyInviteSettings"].forEach(id=>{
  $("#"+id).addEventListener("click",copyInvite);
+});
+
+function buildInvitationMessage(){
+ const code=state.family?.invite_code;
+ if(!code)return null;
+
+ return [
+  "TeamCall.Family",
+  "Einladung zu unserer privaten Familie",
+  "",
+  "Einladungscode: "+code,
+  "",
+  "PWA öffnen:",
+  PWA_URL
+ ].join("\n");
+}
+
+$("#whatsappInviteMembers").addEventListener("click",()=>{
+ const message=buildInvitationMessage();
+ if(!message){
+  toast("Kein Einladungscode verfügbar.");
+  return;
+ }
+
+ const whatsappUrl="https://wa.me/?text="+encodeURIComponent(message);
+ const popup=window.open(whatsappUrl,"_blank","noopener,noreferrer");
+ if(!popup){
+  toast("Der Browser hat das WhatsApp-Fenster blockiert.");
+  window.location.href=whatsappUrl;
+ }
 });
 
 /* REALTIME */
