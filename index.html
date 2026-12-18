@@ -1001,9 +1001,11 @@ function markActiveConversationRead(){
   state.readMessageIds.add(message.id);
   const recipient=state.chatRecipients.find(item=>item.message_id===message.id&&item.recipient_id===state.user.id);
   if(recipient&&!recipient.read_at)recipient.read_at=new Date().toISOString();
-  db.rpc("tc_acknowledge_message",{p_message_id:message.id,p_read:true}).catch(error=>{
-   console.error("Lesebestätigung konnte nicht gespeichert werden:",error);
-  });
+  Promise.resolve(db.rpc("tc_acknowledge_message",{p_message_id:message.id,p_read:true}))
+   .then(result=>{
+    if(result?.error)console.error("Lesebestätigung konnte nicht gespeichert werden:",result.error);
+   })
+   .catch(error=>console.error("Lesebestätigung konnte nicht gespeichert werden:",error));
  });
  renderChatTargets();
 }
