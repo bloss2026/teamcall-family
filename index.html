@@ -110,22 +110,29 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .field textarea{min-height:90px;resize:vertical}
 .inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{padding:30px 15px;text-align:center;color:var(--muted);font-size:13px}
-.chat-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}
-.chat-card{display:flex;flex-direction:column;min-height:560px}
-.chat-messages{flex:1;display:flex;flex-direction:column;gap:12px;max-height:490px;overflow:auto;padding:5px 2px 15px}
-.message{max-width:78%;align-self:flex-start;background:#fff3ee;padding:12px 14px;border-radius:16px 16px 16px 5px}
-.message.mine{align-self:flex-end;background:#fce8ee;border-radius:16px 16px 5px 16px}
-.message-meta{font-size:10px;color:#9b8d99;margin-bottom:5px}
+.chat-layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:0;height:650px;max-height:calc(100vh - 180px);background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.chat-sidebar{border-right:1px solid var(--line);padding:18px 12px;overflow:hidden}
+.chat-sidebar .card-head{padding:0 6px}
+.chat-card{display:flex;flex-direction:column;min-height:0;border:0;border-radius:0;box-shadow:none;background:#f8f6f3}
+.chat-header{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#fff;border-bottom:1px solid var(--line)}
+.chat-header-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff0f2;font-size:20px}
+.chat-header-text h2{font:800 16px Manrope;margin:0}
+.chat-header-text small{color:var(--muted)}
+.chat-messages{flex:1;display:flex;flex-direction:column;gap:7px;overflow:auto;padding:22px 28px;background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.55),transparent 32%),#f7f3ef}
+.message{max-width:68%;align-self:flex-start;background:#fff;padding:7px 9px 5px;border-radius:0 9px 9px 9px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.message.mine{align-self:flex-end;background:#dff4df;border-radius:9px 0 9px 9px}
+.message-meta{display:none}
 .message p{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.chat-compose{display:flex;gap:9px;border-top:1px solid var(--line);padding-top:15px}
-.chat-compose input{flex:1;min-width:0;border:1px solid var(--line);border-radius:13px;padding:12px}
-.chat-compose button{border:0;border-radius:13px;background:#e99db5;color:white;padding:0 17px;font-weight:800}
-.chat-targets{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.message-status{display:block;text-align:right;font-size:9px;color:#8a948c;margin-top:3px}
+.chat-compose{display:flex;gap:9px;padding:12px;border-top:1px solid var(--line);background:#fff}
+.chat-compose input{flex:1;min-width:0;border:1px solid var(--line);border-radius:22px;padding:11px 15px}
+.chat-compose button{border:0;border-radius:22px;background:#e99db5;color:white;padding:0 18px;font-weight:800}
+.chat-targets{display:none}
 .chat-target{border:1px solid var(--line);background:#fff;border-radius:13px;padding:9px 12px;white-space:nowrap;font-weight:800;color:#817987}
 .chat-target.active{background:#fff0f2;border-color:#f1becd;color:#bd6d88}
-.chat-target-list{display:grid;gap:8px}
-.chat-target-member{border:1px solid var(--line);background:#fff;border-radius:13px;padding:10px 12px;text-align:left;font-weight:700}
-.chat-target-member.active{background:#fff0f2;border-color:#f1becd;color:#bd6d88}
+.chat-target-list{display:grid;gap:3px;max-height:560px;overflow:auto}
+.chat-target-member{border:0;border-bottom:1px solid #f3eeee;background:#fff;border-radius:0;padding:12px 8px;text-align:left;font-weight:700;width:100%}
+.chat-target-member.active{background:#fff0f2;color:#bd6d88}
 .check{width:19px;height:19px;accent-color:#df91aa}
 .task-row.done .row-content strong{text-decoration:line-through;color:#aaa}
 .task-row .row-content{min-width:0}
@@ -160,6 +167,7 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .code-display{background:#fff4e8;border:1px dashed #e6bd9c;border-radius:15px;padding:17px;text-align:center}
 .code-display strong{font:800 25px Manrope;letter-spacing:3px;display:block;margin:7px}
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.dashboard-grid,.section-grid,.chat-layout{grid-template-columns:1fr}}
+@media(max-width:1050px){.chat-layout{grid-template-columns:250px minmax(0,1fr)}}
 @media(max-width:720px){
 .sidebar{width:100%;height:68px;inset:auto 0 0 0;padding:5px 8px;border-right:0;border-top:1px solid var(--line);flex-direction:row;justify-content:center;background:#fffdfb}
 .brand,.nav-label,.sidebar-bottom{display:none}
@@ -167,6 +175,13 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 .nav button{padding:8px 5px;flex-direction:column;gap:2px;font-size:9px;flex:1;text-align:center}
 .nav button span:first-child{font-size:19px;width:auto}
 .main{margin:0;width:100%;padding:20px 15px 95px}
+.chat-layout{grid-template-columns:86px minmax(0,1fr);height:calc(100vh - 185px);max-height:none;border-radius:16px}
+.chat-sidebar{padding:8px 5px}
+.chat-sidebar .card-head{display:none}
+.chat-target-member{font-size:0;padding:10px 5px;text-align:center}
+.chat-target-member::first-letter{font-size:18px}
+.chat-messages{padding:16px 12px}
+.message{max-width:86%}
 .topbar{align-items:flex-start}
 .top-actions .secondary{display:none}
 .stats{gap:10px}
@@ -316,8 +331,8 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 
 <section id="page-chat" class="page">
 <div class="chat-layout">
-<div class="card chat-card"><div id="chatTargets" class="chat-targets"></div><div class="card-head"><h2 id="chatTitle">Familienchat 💬</h2><small id="chatSubtitle">Alle Familienmitglieder</small></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Schreibt etwas Nettes …" required><button type="submit">Senden</button></form></div>
-<div class="card"><div class="card-head"><h2>Chat auswählen</h2></div><div id="chatTargetMembers" class="chat-target-list"></div><div class="notice" style="margin-top:15px">Familienchat oder persönlicher Einzelchat mit einem Familienmitglied auswählen.</div></div>
+<aside class="chat-sidebar"><div class="card-head"><h2>Chats</h2></div><div id="chatTargets" class="chat-targets"></div><div id="chatTargetMembers" class="chat-target-list"></div></aside>
+<div class="card chat-card"><div class="chat-header"><div class="chat-header-avatar" id="chatHeaderAvatar">💗</div><div class="chat-header-text"><h2 id="chatTitle">Familienchat 💬</h2><small id="chatSubtitle">Alle Familienmitglieder</small></div></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Nachricht" required><button type="submit">Senden</button></form></div>
 </div>
 </section>
 
@@ -950,11 +965,13 @@ function renderChatTargets(){
  const familyActive=state.chatTarget.type==="family";
  $("#chatTargets").innerHTML=`<button type="button" class="chat-target ${familyActive?"active":""}" data-chat-target="family">Familienchat</button>`+
   state.members.filter(member=>member.user_id!==state.user?.id).map(member=>`<button type="button" class="chat-target ${state.chatTarget.userId===member.user_id?"active":""}" data-chat-target-user="${escapeHTML(member.user_id)}">${escapeHTML(member.display_name)}</button>`).join("");
- $("#chatTargetMembers").innerHTML=state.members.filter(member=>member.user_id!==state.user?.id).map(member=>`
-  <button type="button" class="chat-target-member ${state.chatTarget.userId===member.user_id?"active":""}" data-chat-target-user="${escapeHTML(member.user_id)}">💬 ${escapeHTML(member.display_name)}</button>`).join("")||'<div class="empty">Noch keine weiteren Mitglieder.</div>';
+ $("#chatTargetMembers").innerHTML=`<button type="button" class="chat-target-member ${familyActive?"active":""}" data-chat-target="family">👨‍👩‍👧‍👦 &nbsp;Familienchat</button>`+
+  state.members.filter(member=>member.user_id!==state.user?.id).map(member=>`
+   <button type="button" class="chat-target-member ${state.chatTarget.userId===member.user_id?"active":""}" data-chat-target-user="${escapeHTML(member.user_id)}">${escapeHTML(member.emoji||"👤")} &nbsp;${escapeHTML(member.display_name)}</button>`).join("");
  const directMember=state.members.find(member=>member.user_id===state.chatTarget.userId);
  $("#chatTitle").textContent=familyActive?"Familienchat 💬":`Chat mit ${directMember?.display_name||"Familienmitglied"} 💬`;
  $("#chatSubtitle").textContent=familyActive?"Alle Familienmitglieder":"Persönlicher Einzelchat";
+ $("#chatHeaderAvatar").textContent=familyActive?"👨‍👩‍👧‍👦":(directMember?.emoji||"👤");
 }
 
 document.addEventListener("click",event=>{
@@ -1049,6 +1066,7 @@ function renderMessages(){
   return `<div class="message ${mine?"mine":""}">
     <div class="message-meta">${escapeHTML(sender)} · ${escapeHTML(time)}${escapeHTML(status)}</div>
    <p>${escapeHTML(message.text)}</p>
+    <span class="message-status">${escapeHTML(time)}${mine?` · ${delivered}/${receipts.length} ✓✓`:""}</span>
   </div>`;
  }).join("");
 
