@@ -477,7 +477,7 @@ const $$=selector=>[...document.querySelectorAll(selector)];
 let pendingInstallPrompt=null;
 
 const state={
- user:null,family:null,myMember:null,members:[],messages:[],allMessages:[],chatRecipients:[],chatTarget:{type:"family",userId:null},
+ user:null,family:null,myMember:null,members:[],messages:[],allMessages:[],chatRecipients:[],readMessageIds:new Set(),chatTarget:{type:"family",userId:null},
  tasks:[],events:[],channel:null,authMode:"login",busy:false
 };
 
@@ -993,6 +993,20 @@ function setActiveChatMessages(){
  }
 }
 
+function markActiveConversationRead(){
+ if(!state.user)return;
+ const incoming=state.messages.filter(message=>message.sender_id!==state.user.id);
+ incoming.forEach(message=>{
+  state.readMessageIds.add(message.id);
+  const recipient=state.chatRecipients.find(item=>item.message_id===message.id&&item.recipient_id===state.user.id);
+  if(recipient&&!recipient.read_at)recipient.read_at=new Date().toISOString();
+  db.rpc("tc_acknowledge_message",{p_message_id:message.id,p_read:true}).catch(error=>{
+   console.error("Lesebestätigung konnte nicht gespeichert werden:",error);
+  });
+ });
+ renderChatTargets();
+}
+
 function renderChatTargets(){
  if(!$("#chatTargets"))return;
  const familyActive=state.chatTarget.type==="family";
@@ -1001,6 +1015,7 @@ function renderChatTargets(){
  const familyMessages=(state.allMessages||[]).filter(message=>!isDirectChatMessage(message));
  const familyUnread=familyMessages.filter(message=>{
   if(message.sender_id===state.user?.id)return false;
+  if(state.readMessageIds.has(message.id))return false;
   const receipt=state.chatRecipients.find(recipient=>recipient.message_id===message.id&&recipient.recipient_id===state.user?.id);
   return !receipt?.read_at;
  }).length;
@@ -1012,6 +1027,7 @@ function renderChatTargets(){
     ((message.sender_id===state.user.id&&message.recipient_id===member.user_id)||(message.recipient_id===state.user.id&&message.sender_id===member.user_id)));
    const unread=direct.filter(message=>{
     if(message.sender_id===state.user?.id)return false;
+    if(state.readMessageIds.has(message.id))return false;
     const receipt=state.chatRecipients.find(recipient=>recipient.message_id===message.id&&recipient.recipient_id===state.user?.id);
     return !receipt?.read_at;
    }).length;
@@ -1032,6 +1048,7 @@ document.addEventListener("click",event=>{
   setActiveChatMessages();
   renderChatTargets();
   renderMessages();
+  markActiveConversationRead();
   if(window.matchMedia("(max-width:720px)").matches){
    document.querySelector(".chat-layout")?.classList.add("mobile-detail");
   }
@@ -1042,6 +1059,7 @@ document.addEventListener("click",event=>{
   setActiveChatMessages();
   renderChatTargets();
   renderMessages();
+  markActiveConversationRead();
   if(window.matchMedia("(max-width:720px)").matches){
    document.querySelector(".chat-layout")?.classList.add("mobile-detail");
   }
@@ -1141,20 +1159,6 @@ function renderMessages(){
 
  $("#statMessages").textContent=state.messages.length;
  container.scrollTop=container.scrollHeight;
-
- if($("#page-chat")?.classList.contains("active")){
-  state.messages.filter(message=>message.sender_id!==state.user?.id).forEach(async message=>{
-   if(message.__readRequested)return;
-   message.__readRequested=true;
-   const {error}=await db.rpc("tc_acknowledge_message",{p_message_id:message.id,p_read:true});
-   if(error)console.error("Lesebestätigung konnte nicht gespeichert werden:",error);
-    else{
-     const recipient=state.chatRecipients.find(item=>item.message_id===message.id&&item.recipient_id===state.user?.id);
-     if(recipient)recipient.read_at=new Date().toISOString();
-     renderChatTargets();
-    }
-  });
- }
 }
 
 $("#chatForm").addEventListener("submit",async event=>{
@@ -1471,6 +1475,9 @@ function showPage(page){
  if(page==="chat"){
   if(window.matchMedia("(max-width:720px)").matches){
    document.querySelector(".chat-layout")?.classList.remove("mobile-detail");
+  }else{
+   setActiveChatMessages();
+   markActiveConversationRead();
   }
   const chat=$("#chatMessages");
   chat.scrollTop=chat.scrollHeight;
