@@ -1,0 +1,1417 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fff8f1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TeamCall Family">
+<title>TeamCall Family – Family Dreamworld</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+--bg:#fff8f1;--surface:#fff;--ink:#393342;--muted:#948b99;
+--pink:#f5b9c9;--pink-dark:#d77e9c;--peach:#ffd5bd;
+--lav:#dcd3fa;--mint:#ccebdc;--yellow:#ffebaf;--blue:#cfe5fa;
+--line:#f0e8e4;--shadow:0 12px 35px rgba(111,83,98,.08);--radius:22px
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.hidden{display:none!important}
+.app{min-height:100vh;display:flex}
+.sidebar{width:245px;padding:26px 18px;background:#fffdfb;border-right:1px solid var(--line);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:10}
+.brand{display:flex;align-items:center;gap:12px;padding:3px 8px 28px}
+.brand-icon{width:44px;height:44px;border-radius:16px;background:linear-gradient(135deg,#f6bfd0,#ffddc6);display:grid;place-items:center;font-size:23px;box-shadow:0 7px 15px #f4d5d9}
+.brand strong{font:800 17px Manrope}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.nav-label{font-size:10px;letter-spacing:1.6px;color:#b1a7b2;font-weight:800;padding:12px 12px 9px}
+.nav{display:grid;gap:6px}
+.nav button{border:0;background:transparent;color:#817987;text-align:left;padding:12px 14px;border-radius:14px;font-weight:700;display:flex;align-items:center;gap:12px}
+.nav button:hover,.nav button.active{background:#fff0f2;color:#bd6d88}
+.nav button span:first-child{font-size:18px;width:23px;text-align:center}
+.sidebar-bottom{margin-top:auto}
+.family-mini{background:#fff3e9;border-radius:18px;padding:14px;margin-bottom:12px}
+.family-mini small{color:var(--muted)}
+.family-mini strong{display:block;margin-top:5px;font-size:14px;overflow-wrap:anywhere}
+.user-mini{display:flex;align-items:center;gap:10px;padding:10px}
+.avatar{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.user-mini strong{font-size:13px;display:block}
+.user-mini small{color:var(--muted);font-size:11px}
+.main{margin-left:245px;width:calc(100% - 245px);padding:30px 34px 60px;max-width:1600px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;gap:15px}
+.eyebrow{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#b49ba6;font-weight:800}
+h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
+.subtitle{color:var(--muted);font-size:14px}
+.top-actions{display:flex;gap:9px;align-items:center}
+.icon-btn{border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 13px}
+.primary{border:0;background:#e99db5;color:#fff;border-radius:14px;padding:12px 17px;font-weight:800;box-shadow:0 7px 16px #f3d4de}
+.primary:hover{background:#db88a5}
+.secondary{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:13px;padding:10px 14px;font-weight:700}
+.danger{border:0;background:#fff0f0;color:#c45c68;border-radius:12px;padding:9px 12px;font-weight:700}
+.grid{display:grid;gap:18px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}
+.card{background:var(--surface);border:1px solid rgba(238,226,225,.8);border-radius:var(--radius);padding:21px;box-shadow:var(--shadow)}
+.stat-card{min-height:125px;position:relative;overflow:hidden}
+.stat-card .bubble{position:absolute;right:17px;top:17px;width:43px;height:43px;border-radius:15px;display:grid;place-items:center;font-size:21px}
+.stat-card small{color:var(--muted);font-weight:700}
+.stat-card strong{display:block;font:800 29px Manrope;margin-top:16px}
+.stat-card p{font-size:12px;color:var(--muted);margin:2px 0}
+.dashboard-grid{grid-template-columns:minmax(0,1.45fr) minmax(270px,.85fr)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.card-head h2{font:800 17px Manrope;margin:0}
+.card-head small{color:var(--muted)}
+.member-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:11px}
+.member{background:#fffaf7;border:1px solid var(--line);border-radius:18px;padding:15px;display:flex;align-items:center;gap:11px;min-width:0}
+.member .avatar{width:43px;height:43px}
+.member strong{font-size:13px;display:block;overflow-wrap:anywhere}
+.member small{font-size:11px;color:var(--muted)}
+.member-status{width:7px;height:7px;border-radius:50%;background:#7acba1;display:inline-block;margin-right:4px}
+.event-list,.task-list,.activity-list{display:grid;gap:10px}
+.event-row,.task-row,.activity-row{display:flex;align-items:center;gap:12px;padding:12px;background:#fffaf8;border-radius:15px;border:1px solid #f4ece9}
+.date-box{width:45px;height:48px;border-radius:13px;background:#fff0f2;display:grid;place-items:center;text-align:center;flex-shrink:0}
+.date-box strong{font:800 17px Manrope;line-height:1}
+.date-box small{font-size:9px;color:#bd7890;font-weight:800}
+.row-content{flex:1;min-width:0}
+.row-content strong{font-size:13px;display:block;overflow-wrap:anywhere}
+.row-content small{font-size:11px;color:var(--muted)}
+.points{background:#fff3d4;color:#9e7b32;border-radius:10px;padding:6px 9px;font-size:11px;font-weight:800}
+.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.quick{border:0;border-radius:17px;padding:16px;text-align:left;min-height:90px;font-weight:800;color:#655968}
+.quick span{display:block;font-size:23px;margin-bottom:8px}
+.page{display:none}.page.active{display:block}
+.section-grid{grid-template-columns:minmax(0,1fr) 320px}
+.form-card{display:grid;gap:12px}
+.field{display:grid;gap:6px}
+.field label{font-size:12px;color:#827786;font-weight:800}
+.field input,.field textarea,.field select,.auth-form input{width:100%;border:1px solid #eee4e3;background:#fffdfc;border-radius:13px;padding:12px 13px;outline:none;color:var(--ink)}
+.field input:focus,.field textarea:focus,.field select:focus,.auth-form input:focus{border-color:#e6a9bc;box-shadow:0 0 0 3px #fae9ee}
+.field textarea{min-height:90px;resize:vertical}
+.inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.empty{padding:30px 15px;text-align:center;color:var(--muted);font-size:13px}
+.chat-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}
+.chat-card{display:flex;flex-direction:column;min-height:560px}
+.chat-messages{flex:1;display:flex;flex-direction:column;gap:12px;max-height:490px;overflow:auto;padding:5px 2px 15px}
+.message{max-width:78%;align-self:flex-start;background:#fff3ee;padding:12px 14px;border-radius:16px 16px 16px 5px}
+.message.mine{align-self:flex-end;background:#fce8ee;border-radius:16px 16px 5px 16px}
+.message-meta{font-size:10px;color:#9b8d99;margin-bottom:5px}
+.message p{margin:0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-compose{display:flex;gap:9px;border-top:1px solid var(--line);padding-top:15px}
+.chat-compose input{flex:1;min-width:0;border:1px solid var(--line);border-radius:13px;padding:12px}
+.chat-compose button{border:0;border-radius:13px;background:#e99db5;color:white;padding:0 17px;font-weight:800}
+.check{width:19px;height:19px;accent-color:#df91aa}
+.task-row.done .row-content strong{text-decoration:line-through;color:#aaa}
+.task-row .row-content{min-width:0}
+.calendar-list{display:grid;gap:10px}
+.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.notice{border-radius:15px;padding:13px 15px;background:#fff5e8;color:#8f7045;font-size:12px;line-height:1.5}
+.status-line{font-size:12px;color:var(--muted);min-height:18px}
+.toast{position:fixed;bottom:22px;right:22px;background:#443b49;color:white;padding:13px 17px;border-radius:14px;box-shadow:var(--shadow);z-index:99;opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none;max-width:calc(100vw - 44px)}
+.toast.show{opacity:1;transform:translateY(0)}
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 15% 15%,#ffe8e5 0,transparent 35%),radial-gradient(circle at 90% 80%,#e9e3ff 0,transparent 35%),var(--bg)}
+.auth-wrap{width:min(100%,480px)}
+.auth-brand{text-align:center;margin-bottom:22px}
+.auth-brand .brand-icon{margin:0 auto 12px;width:62px;height:62px;font-size:30px}
+.auth-brand h1{font-size:26px}
+.auth-card{background:#fff;border:1px solid var(--line);border-radius:27px;padding:26px;box-shadow:0 20px 60px #9c77821c}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#fff5f4;padding:5px;border-radius:14px;margin-bottom:20px}
+.auth-tabs button{border:0;border-radius:11px;padding:10px;background:transparent;color:#948b99;font-weight:800}
+.auth-tabs button.active{background:white;color:#bd6d88;box-shadow:0 3px 9px #8e65701a}
+.auth-form{display:grid;gap:12px}
+.auth-form .primary{width:100%;padding:14px}
+.auth-note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:14px}
+.auth-error{color:#c45c68;font-size:12px;line-height:1.4;min-height:17px}
+.onboard{max-width:500px;margin:40px auto}
+.onboard h2{font:800 22px Manrope}
+.invite-card{box-shadow:none;background:linear-gradient(145deg,#fff8f5,#f8f6ff);border:1px solid #f0e5e8}
+.invite-icon{width:64px;height:64px;border-radius:21px;display:grid;place-items:center;font-size:30px;background:#fff0f3;margin-bottom:15px}
+.invite-intro{font-size:13px;line-height:1.7;color:var(--muted);margin:8px 0 22px}
+.invite-private{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);padding:13px;border-radius:15px;margin-bottom:20px;font-size:12px;line-height:1.5;color:#827786}
+.invite-private span{font-size:19px}
+.invite-card .primary{width:100%;padding:14px}
+.code-input{text-transform:uppercase;letter-spacing:2px;font-weight:800}
+.code-display{background:#fff4e8;border:1px dashed #e6bd9c;border-radius:15px;padding:17px;text-align:center}
+.code-display strong{font:800 25px Manrope;letter-spacing:3px;display:block;margin:7px}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.dashboard-grid,.section-grid,.chat-layout{grid-template-columns:1fr}}
+@media(max-width:720px){
+.sidebar{width:100%;height:68px;inset:auto 0 0 0;padding:5px 8px;border-right:0;border-top:1px solid var(--line);flex-direction:row;justify-content:center;background:#fffdfb}
+.brand,.nav-label,.sidebar-bottom{display:none}
+.nav{width:100%;display:flex;justify-content:space-around;gap:2px}
+.nav button{padding:8px 5px;flex-direction:column;gap:2px;font-size:9px;flex:1;text-align:center}
+.nav button span:first-child{font-size:19px;width:auto}
+.main{margin:0;width:100%;padding:20px 15px 95px}
+.topbar{align-items:flex-start}
+.top-actions .secondary{display:none}
+.stats{gap:10px}
+.stat-card{padding:15px;min-height:112px}
+.stat-card strong{font-size:25px}
+.stat-card .bubble{width:35px;height:35px;font-size:18px}
+.card{padding:17px;border-radius:19px}
+.settings-grid{grid-template-columns:1fr}
+.message{max-width:90%}
+.chat-card{min-height:490px}
+}
+@media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.topbar h1{font-size:23px}.inline-fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<section id="authScreen" class="auth-screen">
+<div class="auth-wrap">
+<div class="auth-brand">
+<div class="brand-icon">🏡</div>
+<h1>TeamCall Family</h1>
+<div class="subtitle">Ein kleiner Ort für eure ganze Familie</div>
+</div>
+<div class="auth-card">
+<div class="auth-tabs">
+<button id="loginTab" class="active" type="button">Anmelden</button>
+<button id="registerTab" type="button">Registrieren</button>
+</div>
+<form id="authForm" class="auth-form">
+<div id="usernameField" class="field hidden">
+<label>Dein Benutzername</label>
+<input id="authUsername" minlength="2" maxlength="30" autocomplete="username" placeholder="z. B. Alex">
+</div>
+<div class="field">
+<label>E-Mail-Adresse</label>
+<input id="authEmail" type="email" required autocomplete="email" placeholder="name@beispiel.de">
+</div>
+<div class="field">
+<label>Passwort</label>
+<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mindestens 6 Zeichen">
+</div>
+<button id="authSubmit" class="primary" type="submit">Anmelden</button>
+<div id="authError" class="auth-error"></div>
+</form>
+<div class="auth-note">TeamCall Family ist ein privater Familienbereich. Neue Mitglieder können nur mit einem persönlichen Einladungscode beitreten.</div>
+</div>
+</div>
+</section>
+
+<section id="onboardScreen" class="auth-screen hidden">
+<div class="auth-wrap onboard">
+<div class="auth-brand">
+<div class="brand-icon">💗</div>
+<h1>Willkommen in TeamCall!</h1>
+<div class="subtitle">Eure Familie ist privat.</div>
+</div>
+<div class="auth-card invite-card">
+<div id="firstFamilySetup" class="hidden">
+<div class="invite-icon">🏡</div>
+<h2>Eure Familie einrichten</h2>
+<p class="invite-intro">Du richtest den privaten Familienbereich ein. Du wirst automatisch Familienadministrator und kannst anschließend den Einladungscode mit euren Familienmitgliedern teilen.</p>
+<div class="invite-private"><span>🔒</span><div><strong>Ein privater Familienbereich</strong><br>Es kann nur eine Familie eingerichtet werden. Alle weiteren Mitglieder benötigen euren Einladungscode.</div></div>
+<form id="createFamilyForm" class="form-card">
+<div class="field"><label>Name eurer Familie</label><input id="newFamilyName" required minlength="1" maxlength="45" placeholder="z. B. Familie Sonnenschein"></div>
+<div class="field"><label>Dein Anzeigename</label><input id="newFamilyDisplayName" required minlength="2" maxlength="35" placeholder="Wie sollen dich die anderen nennen?"></div>
+<button class="primary" type="submit">💗 Familie erstellen</button>
+</form>
+<div id="createFamilyError" class="auth-error" style="margin-top:14px"></div>
+</div>
+<div id="inviteJoinArea">
+<div class="invite-icon">🔑</div>
+<h2>Mit Einladungscode beitreten</h2>
+<p class="invite-intro">Du wurdest von einem Familienmitglied eingeladen? Dann gib hier euren persönlichen Familiencode ein, um eurem privaten Familienbereich beizutreten.</p>
+<div class="invite-private"><span>🔒</span><div><strong>Nur für eingeladene Familienmitglieder</strong><br>Ohne gültigen Einladungscode ist kein Zugang zum Familienbereich möglich.</div></div>
+<form id="joinFamilyForm" class="form-card">
+<div class="field"><label>Dein Familiencode</label><input id="familyCode" class="code-input" required maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Einladungscode eingeben"></div>
+<div class="field"><label>Dein Anzeigename</label><input id="joinDisplayName" required minlength="2" maxlength="40" autocomplete="nickname" placeholder="Wie sollen dich die anderen nennen?"></div>
+<button class="primary" type="submit">💗 Meiner Familie beitreten</button>
+</form>
+<div id="onboardError" class="auth-error" style="margin-top:14px"></div>
+</div>
+<button id="onboardLogout" class="secondary" style="margin-top:12px;width:100%">Abmelden</button>
+</div>
+</div>
+</section>
+
+<div id="app" class="app hidden">
+<aside class="sidebar">
+<div class="brand"><div class="brand-icon">🏡</div><div><strong>TeamCall Family</strong><small>Family Dreamworld</small></div></div>
+<div class="nav-label">FAMILIENBEREICH</div>
+<nav class="nav">
+<button class="active" data-page="home"><span>🏠</span>Start</button>
+<button data-page="calls"><span>📞</span>Anrufe</button>
+<button data-page="members"><span>👨‍👩‍👧‍👦</span>Familie</button>
+<button data-page="chat"><span>💬</span>Chat</button>
+<button data-page="calendar"><span>🗓️</span>Kalender</button>
+<button data-page="tasks"><span>✨</span>Aufgaben</button>
+<button data-page="settings"><span>⚙️</span>Einstellungen</button>
+</nav>
+<div class="sidebar-bottom">
+<div class="family-mini"><small>Euer Familienbereich</small><strong id="sidebarFamilyName">Meine Familie</strong></div>
+<div class="user-mini"><div id="sidebarAvatar" class="avatar" style="background:#ffe0e8">😊</div><div><strong id="sidebarUserName">Familienmitglied</strong><small id="sidebarUserRole">Mitglied</small></div></div>
+</div>
+</aside>
+<main class="main">
+<header class="topbar">
+<div><div class="eyebrow" id="pageEyebrow">FAMILIENÜBERSICHT</div><h1 id="pageTitle">Hallo! 💗</h1><div class="subtitle" id="pageSubtitle">Schön, dass ihr zusammen seid.</div></div>
+<div class="top-actions"><button class="secondary" id="copyInviteTop">🔑 Einladungscode</button><button class="icon-btn" id="refreshButton" title="Aktualisieren">↻</button></div>
+</header>
+
+<section id="page-home" class="page active">
+<div class="grid stats">
+<div class="card stat-card"><div class="bubble" style="background:#ffe8ed">👨‍👩‍👧‍👦</div><small>Familienmitglieder</small><strong id="statMembers">0</strong><p>Gemeinsam verbunden</p></div>
+<div class="card stat-card"><div class="bubble" style="background:#fff0d4">✨</div><small>Offene Aufgaben</small><strong id="statTasks">0</strong><p>Das steht noch an</p></div>
+<div class="card stat-card"><div class="bubble" style="background:#e8e2ff">🗓️</div><small>Termine</small><strong id="statEvents">0</strong><p>In eurem Kalender</p></div>
+<div class="card stat-card"><div class="bubble" style="background:#dff4e9">💬</div><small>Nachrichten</small><strong id="statMessages">0</strong><p>Im Familienchat</p></div>
+</div>
+<div class="grid dashboard-grid">
+<div class="grid">
+<div class="card"><div class="card-head"><h2>Unsere Familie 💗</h2><button class="secondary" data-goto="members">Ansehen</button></div><div id="homeMembers" class="member-list"></div></div>
+<div class="card"><div class="card-head"><h2>Demnächst bei euch</h2><button class="secondary" data-goto="calendar">Kalender</button></div><div id="homeEvents" class="event-list"></div></div>
+</div>
+<div class="grid">
+<div class="card"><div class="card-head"><h2>Schnellzugriff</h2></div><div class="quick-grid">
+<button class="quick" style="background:#fff0f2" data-goto="chat"><span>💬</span>Nachricht</button>
+<button class="quick" style="background:#fff5dc" data-goto="tasks"><span>✨</span>Aufgabe</button>
+<button class="quick" style="background:#f0edff" data-goto="calendar"><span>🗓️</span>Termin</button>
+<button class="quick" style="background:#e9f6ef" data-goto="calls"><span>📹</span>Anruf</button>
+</div></div>
+<div class="card"><div class="card-head"><h2>Offene Aufgaben</h2></div><div id="homeTasks" class="task-list"></div></div>
+<div class="card"><div class="card-head"><h2>Familiencode 🔑</h2></div><div class="code-display"><small>Euer Einladungscode</small><strong id="homeInviteCode">——</strong><button class="secondary" id="copyInviteHome">Code kopieren</button></div></div>
+</div>
+</div>
+</section>
+
+<section id="page-members" class="page">
+<div class="card"><div class="card-head"><h2>Alle Familienmitglieder</h2><small id="memberCount"></small></div><div id="membersList" class="member-list"></div></div>
+<div class="card" style="margin-top:18px"><div class="card-head"><h2>Weitere Familienmitglieder einladen</h2></div><p class="subtitle">Jede Person registriert sich mit einer eigenen E-Mail-Adresse und tritt anschließend mit eurem Familiencode bei.</p><div class="code-display"><small>Euer persönlicher Familiencode</small><strong id="memberInviteCode">——</strong><button class="primary" id="copyInviteMembers">Einladungscode kopieren</button></div></div>
+<div class="card" style="margin-top:18px"><div class="card-head"><h2>Dein Familienprofil</h2></div>
+<form id="profileForm" class="form-card" style="max-width:480px">
+<div class="field"><label>Anzeigename</label><input id="profileName" required maxlength="40"></div>
+<div class="inline-fields"><div class="field"><label>Dein Emoji</label><input id="profileEmoji" maxlength="8" placeholder="😊"></div><div class="field"><label>Geburtstag</label><input id="profileBirthday" type="date"></div></div>
+<button class="primary" type="submit">Profil speichern</button>
+</form></div>
+</section>
+
+<section id="page-chat" class="page">
+<div class="chat-layout">
+<div class="card chat-card"><div class="card-head"><h2>Familienchat 💬</h2><small>Nur eure Familie</small></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Schreibt etwas Nettes …" required><button type="submit">Senden</button></form></div>
+<div class="card"><div class="card-head"><h2>Gemeinsam verbunden</h2></div><div id="chatMembers" class="member-list" style="grid-template-columns:1fr"></div><div class="notice" style="margin-top:15px">Eure Nachrichten werden in eurem privaten Familienbereich gespeichert und mit den angemeldeten Familienmitgliedern synchronisiert.</div></div>
+</div>
+</section>
+
+<section id="page-tasks" class="page">
+<div class="grid section-grid">
+<div class="card"><div class="card-head"><h2>Familienaufgaben ✨</h2><small>Gemeinsam organisiert</small></div><div id="tasksList" class="task-list"></div></div>
+<div class="card"><div class="card-head"><h2>Neue Aufgabe</h2></div>
+<form id="taskForm" class="form-card">
+<div class="field"><label>Was ist zu tun?</label><input id="taskTitle" maxlength="120" required placeholder="z. B. Tisch decken"></div>
+<div class="field"><label>Für wen?</label><select id="taskOwner"></select></div>
+<div class="inline-fields"><div class="field"><label>Fällig am</label><input id="taskDue" type="date"></div><div class="field"><label>Familienpunkte</label><input id="taskPoints" type="number" min="0" max="100" value="5"></div></div>
+<button class="primary" type="submit">Aufgabe hinzufügen</button>
+</form></div>
+</div>
+</section>
+
+<section id="page-calendar" class="page">
+<div class="grid section-grid">
+<div class="card"><div class="card-head"><h2>Euer Familienkalender 🗓️</h2><small>Gemeinsame Termine</small></div><div id="calendarList" class="calendar-list"></div></div>
+<div class="card"><div class="card-head"><h2>Neuer Termin</h2></div>
+<form id="eventForm" class="form-card">
+<div class="field"><label>Titel</label><input id="eventTitle" maxlength="120" required placeholder="z. B. Familienabend"></div>
+<div class="field"><label>Datum</label><input id="eventDate" type="date" required></div>
+<div class="field"><label>Kategorie</label><select id="eventCategory"><option value="Familie">Familie</option><option value="Geburtstag">Geburtstag</option><option value="Freizeit">Freizeit</option><option value="Erinnerung">Erinnerung</option><option value="Sonstiges">Sonstiges</option></select></div>
+<div class="field"><label>Notiz (optional)</label><textarea id="eventNote" maxlength="500" placeholder="Weitere Informationen …"></textarea></div>
+<button class="primary" type="submit">Termin speichern</button>
+</form></div>
+</div>
+</section>
+
+<section id="page-calls" class="page">
+<div class="card" style="max-width:800px;margin:auto;text-align:center;padding:35px 22px">
+<div style="font-size:55px;margin-bottom:12px">📹</div><h2 style="font:800 23px Manrope">Familienanrufe</h2><p class="subtitle">Bleibt miteinander in Verbindung – egal, wo ihr gerade seid.</p>
+<div class="notice" style="text-align:left;margin:20px auto;max-width:520px"><strong>Hinweis zur aktuellen Version:</strong><br>Die Anrufseite ist momentan eine Vorschau. Echte Sprach- und Videoanrufe zwischen verschiedenen Geräten sind noch nicht aktiviert. Dafür wird eine zusätzliche WebRTC-Verbindung mit Signalisierung und geeigneten STUN-/TURN-Diensten benötigt.</div>
+<button id="demoCallButton" class="primary" style="padding:14px 22px">📞 Anruf-Vorschau öffnen</button>
+<div id="callPreview" class="hidden" style="margin-top:20px"><div style="background:#f8f5f8;border-radius:18px;padding:20px"><div style="font-size:35px">💗</div><strong>TeamCall Vorschau</strong><p class="subtitle">Die echte Geräte-zu-Geräte-Anruffunktion folgt in einer späteren Version.</p><button id="closeCallPreview" class="secondary">Schließen</button></div></div>
+</div>
+</section>
+
+<section id="page-settings" class="page">
+<div class="grid settings-grid">
+<div class="card"><div class="card-head"><h2>Familienbereich</h2></div><div class="field"><label>Familienname</label><input id="settingsFamilyName" disabled></div><div class="field" style="margin-top:12px"><label>Einladungscode</label><input id="settingsInviteCode" readonly></div><button class="secondary" id="copyInviteSettings" style="margin-top:12px">Code kopieren</button></div>
+<div class="card"><div class="card-head"><h2>Dein Konto</h2></div><div class="field"><label>Angemeldete E-Mail</label><input id="settingsEmail" disabled></div><div class="field" style="margin-top:12px"><label>Dein Anzeigename</label><input id="settingsDisplayName" disabled></div><button id="logoutButton" class="danger" style="margin-top:18px">Abmelden</button></div>
+</div>
+<div class="card" style="margin-top:18px"><div class="card-head"><h2>Synchronisierung</h2><span id="connectionState" class="points">Verbunden</span></div><p class="subtitle">Familienmitglieder, Chatnachrichten, Aufgaben und Termine werden über Supabase synchronisiert. Änderungen werden bei aktiver Internetverbindung automatisch aktualisiert.</p><button id="manualSync" class="secondary">Jetzt synchronisieren</button><div style="margin-top:18px"><button id="installAppButton" class="secondary" type="button">📲 App installieren</button><p id="installAppHelp" class="subtitle" style="font-size:12px;margin:8px 0 0">Installiere TeamCall Family auf diesem Gerät. Für Familieninhalte ist eine Internetverbindung erforderlich.</p></div></div>
+</section>
+</main>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(()=>{
+"use strict";
+
+const SUPABASE_URL="https://hxkrsgbifvnidojuadqa.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_Okz1BAvpW8Stqq-kYvavkg_o9O0Q4tr";
+
+if("serviceWorker" in navigator&&window.isSecureContext){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(error=>console.error("Service Worker konnte nicht registriert werden:",error));
+ });
+}else{
+ console.warn("PWA-Installation benötigt HTTPS oder localhost und Service-Worker-Unterstützung.");
+}
+
+if(!window.supabase){
+ console.error("Supabase konnte nicht geladen werden. Anmeldung und Familieninhalte benötigen eine Internetverbindung.");
+ const notice=document.createElement("p");
+ notice.className="auth-error";
+ notice.setAttribute("role","status");
+ notice.textContent="Der Verbindungsdienst konnte nicht geladen werden. Für Anmeldung und Familieninhalte ist eine Internetverbindung erforderlich. Bitte lade die Seite erneut.";
+ document.querySelector("#authScreen .auth-card").appendChild(notice);
+ document.querySelectorAll("#loginTab,#registerTab,#authSubmit").forEach(button=>button.disabled=true);
+ return;
+}
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=selector=>document.querySelector(selector);
+const $$=selector=>[...document.querySelectorAll(selector)];
+let pendingInstallPrompt=null;
+
+const state={
+ user:null,family:null,myMember:null,members:[],messages:[],
+ tasks:[],events:[],channel:null,authMode:"login",busy:false
+};
+
+const pageInfo={
+ home:["FAMILIENÜBERSICHT","Hallo! 💗","Schön, dass ihr zusammen seid."],
+ calls:["FAMILIENANRUFE","Anrufe 📞","Bleibt miteinander verbunden."],
+ members:["EURE FAMILIE","Familienmitglieder 👨‍👩‍👧‍👦","Euer privater Familienbereich."],
+ chat:["FAMILIENCHAT","Familienchat 💬","Teilt schöne Nachrichten miteinander."],
+ calendar:["GEMEINSAME PLANUNG","Familienkalender 🗓️","Alle wichtigen Termine an einem Ort."],
+ tasks:["GEMEINSAM ANPACKEN","Familienaufgaben ✨","Zusammen macht alles mehr Spaß."],
+ settings:["PERSÖNLICHER BEREICH","Einstellungen ⚙️","Verwaltet euren Familienbereich."]
+};
+
+function toast(message){
+ const el=$("#toast");
+ el.textContent=message;
+ el.classList.add("show");
+ clearTimeout(toast.timer);
+ toast.timer=setTimeout(()=>el.classList.remove("show"),3000);
+}
+
+function setStatus(message,isError=false){
+ const el=$("#connectionState");
+ if(!el)return;
+ el.textContent=message;
+ el.style.background=isError?"#ffe7e7":"#e4f5eb";
+ el.style.color=isError?"#b84c58":"#56866a";
+}
+
+function showError(target,message){
+ const el=$(target);
+ if(el)el.textContent=message||"Es ist ein Fehler aufgetreten.";
+}
+function clearError(target){
+ const el=$(target);
+ if(el)el.textContent="";
+}
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ }[char]));
+}
+
+function formatDate(value){
+ if(!value)return "Kein Datum";
+ const date=new Date(value+"T12:00:00");
+ if(Number.isNaN(date.getTime()))return value;
+ return new Intl.DateTimeFormat("de-DE",{
+  day:"2-digit",month:"long",year:"numeric"
+ }).format(date);
+}
+
+function shortDate(value){
+ if(!value)return {day:"–",month:""};
+ const date=new Date(value+"T12:00:00");
+ if(Number.isNaN(date.getTime()))return {day:"–",month:""};
+ return {
+  day:new Intl.DateTimeFormat("de-DE",{day:"2-digit"}).format(date),
+  month:new Intl.DateTimeFormat("de-DE",{month:"short"}).format(date).replace(".","").toUpperCase()
+ };
+}
+
+function localDateISO(){
+ const date=new Date();
+ date.setMinutes(date.getMinutes()-date.getTimezoneOffset());
+ return date.toISOString().slice(0,10);
+}
+
+function currentMemberName(){
+ return state.myMember?.display_name||state.user?.email||"Familienmitglied";
+}
+function memberByUser(userId){
+ return state.members.find(member=>member.user_id===userId);
+}
+function isMine(userId){return userId===state.user?.id}
+
+function setBusy(form,busy){
+ const button=form.querySelector('button[type="submit"],button:not([type])');
+ if(!button)return;
+ button.disabled=busy;
+ if(busy){
+  button.dataset.oldText=button.textContent;
+  button.textContent="Bitte warten …";
+ }else if(button.dataset.oldText&&button.textContent==="Bitte warten …"){
+  button.textContent=button.dataset.oldText;
+ }
+ if(!busy)delete button.dataset.oldText;
+}
+
+/* ANSICHTEN */
+function showScreen(screen){
+ $("#authScreen").classList.toggle("hidden",screen!=="auth");
+ $("#onboardScreen").classList.toggle("hidden",screen!=="onboard");
+ $("#app").classList.toggle("hidden",screen!=="app");
+}
+
+function setAuthMode(mode){
+ state.authMode=mode;
+ const registering=mode==="register";
+ $("#loginTab").classList.toggle("active",!registering);
+ $("#registerTab").classList.toggle("active",registering);
+ $("#usernameField").classList.toggle("hidden",!registering);
+ $("#authSubmit").textContent=registering?"Konto erstellen":"Anmelden";
+ $("#authPassword").autocomplete=registering?"new-password":"current-password";
+ clearError("#authError");
+}
+
+$("#loginTab").addEventListener("click",()=>setAuthMode("login"));
+$("#registerTab").addEventListener("click",()=>setAuthMode("register"));
+
+/* FEHLERMELDUNGEN */
+function friendlyError(error){
+ const message=String(error?.message||"");
+ const lower=message.toLowerCase();
+
+ if(lower.includes("ersteinrichtung")||lower.includes("already been set up")||lower.includes("setup already"))
+  return "Die Familien-Ersteinrichtung wurde bereits abgeschlossen. Bitte verwende euren Einladungscode.";
+ if(lower.includes("invalid login")||lower.includes("invalid credentials"))
+  return "E-Mail-Adresse oder Passwort ist nicht korrekt.";
+ if(lower.includes("already registered"))
+  return "Für diese E-Mail-Adresse existiert bereits ein Konto. Bitte melde dich an.";
+ if(lower.includes("duplicate key")||lower.includes("already a member")||lower.includes("already joined"))
+  return "Dieses Konto ist bereits einer Familie zugeordnet.";
+ if(lower.includes("password"))
+  return "Bitte prüfe dein Passwort. Es muss mindestens sechs Zeichen lang sein.";
+ if(lower.includes("network")||lower.includes("fetch")||lower.includes("timeout"))
+  return "Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.";
+ if(lower.includes("invite")||lower.includes("code")||lower.includes("einladungscode")||lower.includes("family not found"))
+  return "Der Einladungscode ist ungültig oder konnte nicht verwendet werden.";
+ if(lower.includes("permission denied")||lower.includes("row-level security")||lower.includes("not authorized")||lower.includes("unauthorized"))
+  return "Du darfst diese Aktion nicht ausführen. Bitte melde dich erneut an oder wende dich an den Familienadministrator.";
+
+ return "Das hat leider nicht funktioniert. Bitte versuche es erneut.";
+}
+
+/* ANMELDUNG UND REGISTRIERUNG */
+$("#authForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(state.busy)return;
+
+ const form=event.currentTarget;
+ const email=$("#authEmail").value.trim().toLowerCase();
+ const password=$("#authPassword").value;
+ const username=$("#authUsername").value.trim();
+
+ if(state.authMode==="register"&&username.length<2){
+  showError("#authError","Bitte gib einen Benutzernamen mit mindestens zwei Zeichen ein.");
+  return;
+ }
+
+ state.busy=true;
+ setBusy(form,true);
+ clearError("#authError");
+
+ try{
+  if(state.authMode==="register"){
+   const {data,error}=await db.auth.signUp({
+    email,password,options:{data:{username}}
+   });
+   if(error)throw error;
+
+   if(data.session){
+    state.user=data.user;
+    await continueAfterLogin();
+   }else{
+    setAuthMode("login");
+    showError("#authError","Dein Konto wurde angelegt. Bitte bestätige gegebenenfalls deine E-Mail-Adresse und melde dich danach an.");
+   }
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   state.user=data.user;
+   await continueAfterLogin();
+  }
+ }catch(error){
+  console.error(error);
+  if(state.user){
+   showScreen("onboard");
+   showError("#onboardError",friendlyError(error));
+  }else{
+   showError("#authError",friendlyError(error));
+  }
+ }finally{
+  state.busy=false;
+  setBusy(form,false);
+ }
+});
+
+/* ERSTEINRICHTUNG PRÜFEN */
+async function checkFamilySetup(){
+ const {data,error}=await db.rpc("tc_family_setup_available");
+ if(error)throw error;
+
+ const setupAvailable=data===true;
+ $("#firstFamilySetup").classList.toggle("hidden",!setupAvailable);
+ $("#inviteJoinArea").classList.toggle("hidden",setupAvailable);
+
+ const username=state.user?.user_metadata?.username||"";
+ $("#newFamilyDisplayName").value=username;
+ $("#joinDisplayName").value=username;
+
+ return setupAvailable;
+}
+
+/* NACH ANMELDUNG */
+async function continueAfterLogin(){
+ showScreen("onboard");
+ clearError("#onboardError");
+ clearError("#createFamilyError");
+
+ const {data:member,error}=await db.from("tc_family_members")
+  .select("*").eq("user_id",state.user.id).maybeSingle();
+
+ if(error)throw error;
+
+ if(!member){
+  await checkFamilySetup();
+  showScreen("onboard");
+  return;
+ }
+
+ state.myMember=member;
+ await loadFamily(member.family_id);
+}
+
+/* FAMILIE ERSTELLEN – KORRIGIERTE RPC-PARAMETER */
+$("#createFamilyForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(state.busy)return;
+
+ const form=event.currentTarget;
+ const familyName=$("#newFamilyName").value.trim();
+ const displayName=$("#newFamilyDisplayName").value.trim();
+
+ if(familyName.length<1||familyName.length>45){
+  showError("#createFamilyError","Der Familienname muss zwischen 1 und 45 Zeichen haben.");
+  return;
+ }
+ if(displayName.length<2||displayName.length>35){
+  showError("#createFamilyError","Dein Anzeigename muss zwischen 2 und 35 Zeichen haben.");
+  return;
+ }
+
+ state.busy=true;
+ setBusy(form,true);
+ clearError("#createFamilyError");
+
+ try{
+  const {data,error}=await db.rpc("tc_create_family",{
+   display_name:displayName,
+   family_name:familyName
+  });
+
+  if(error)throw error;
+
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result?.family_id){
+   throw new Error("Die Familienfunktion hat keine family_id zurückgegeben.");
+  }
+
+  toast("Eure Familie wurde erstellt! 💗");
+  await refreshMembership();
+
+ }catch(error){
+  console.error("Familienerstellung:",error);
+  showError("#createFamilyError",friendlyError(error));
+  try{await checkFamilySetup()}catch(checkError){console.error(checkError)}
+ }finally{
+  state.busy=false;
+  setBusy(form,false);
+ }
+});
+
+/* ABMELDEN VON ONBOARDING */
+$("#onboardLogout").addEventListener("click",logout);
+
+/* FAMILIENBEITRITT MIT EINLADUNGSCODE */
+$("#familyCode").addEventListener("input",event=>{
+ event.target.value=event.target.value.toUpperCase().replace(/\s/g,"");
+});
+
+$("#joinFamilyForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(state.busy)return;
+
+ const form=event.currentTarget;
+ const code=$("#familyCode").value.trim().toUpperCase();
+ const displayName=$("#joinDisplayName").value.trim();
+
+ if(!code){
+  showError("#onboardError","Bitte gib euren Einladungscode ein.");
+  return;
+ }
+ if(displayName.length<2){
+  showError("#onboardError","Dein Anzeigename muss mindestens zwei Zeichen haben.");
+  return;
+ }
+
+ state.busy=true;
+ setBusy(form,true);
+ clearError("#onboardError");
+
+ try{
+  const {data,error}=await db.rpc("tc_join_family",{
+   code,display_name:displayName
+  });
+  if(error)throw error;
+
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result?.family_id){
+   throw new Error("Der Familienbeitritt konnte nicht abgeschlossen werden. Bitte überprüfe den Einladungscode.");
+  }
+
+  toast("Du bist eurer Familie beigetreten! 🎉");
+  await refreshMembership();
+
+ }catch(error){
+  console.error("Familienbeitritt:",error);
+  showError("#onboardError",friendlyError(error));
+ }finally{
+  state.busy=false;
+  setBusy(form,false);
+ }
+});
+
+async function refreshMembership(){
+ const {data,error}=await db.from("tc_family_members")
+  .select("*").eq("user_id",state.user.id).maybeSingle();
+
+ if(error)throw error;
+
+ if(!data){
+  await checkFamilySetup();
+  showScreen("onboard");
+  return;
+ }
+
+ state.myMember=data;
+ await loadFamily(data.family_id);
+}
+
+/* FAMILIE LADEN */
+async function loadFamily(familyId){
+ const {data:family,error:familyError}=await db.from("tc_families")
+  .select("*").eq("id",familyId).single();
+
+ if(familyError)throw familyError;
+
+ state.family=family;
+ await loadAll();
+ await subscribeRealtime();
+ showScreen("app");
+ updateIdentity();
+ showPage("home");
+}
+
+function updateIdentity(){
+ const name=currentMemberName();
+ const emoji=state.myMember?.emoji||"😊";
+ const isOwner=state.myMember?.role==="owner";
+
+ $("#sidebarFamilyName").textContent=state.family?.name||"Meine Familie";
+ $("#sidebarUserName").textContent=name;
+ $("#sidebarUserRole").textContent=isOwner?"Familienadministrator":"Familienmitglied";
+ $("#sidebarAvatar").textContent=emoji;
+ $("#homeInviteCode").textContent=state.family?.invite_code||"——";
+ $("#memberInviteCode").textContent=state.family?.invite_code||"——";
+ $("#settingsInviteCode").value=state.family?.invite_code||"";
+ $("#settingsFamilyName").value=state.family?.name||"";
+ $("#settingsEmail").value=state.user?.email||"";
+ $("#settingsDisplayName").value=name;
+ $("#profileName").value=state.myMember?.display_name||"";
+ $("#profileEmoji").value=emoji;
+ $("#profileBirthday").value=state.myMember?.birthday||"";
+}
+
+/* ALLE DATEN LADEN */
+async function loadAll(){
+ setStatus("Synchronisiere …");
+
+ const results=await Promise.all([
+  db.from("tc_family_members").select("*").eq("family_id",state.family.id).order("joined_at",{ascending:true}),
+  db.from("tc_messages").select("*").eq("family_id",state.family.id).order("created_at",{ascending:true}).limit(150),
+  db.from("tc_tasks").select("*").eq("family_id",state.family.id).order("created_at",{ascending:false}),
+  db.from("tc_events").select("*").eq("family_id",state.family.id).order("event_date",{ascending:true})
+ ]);
+
+ for(const result of results){
+  if(result.error)throw result.error;
+ }
+
+ state.members=results[0].data||[];
+ state.messages=results[1].data||[];
+ state.tasks=results[2].data||[];
+ state.events=results[3].data||[];
+
+ state.myMember=state.members.find(member=>member.user_id===state.user.id)||state.myMember;
+
+ updateIdentity();
+ renderAll();
+ setStatus("Synchronisiert");
+}
+
+function renderAll(){
+ renderMembers();
+ renderMessages();
+ renderTasks();
+ renderEvents();
+ renderDashboard();
+ renderTaskOwners();
+}
+
+/* MITGLIEDER */
+function memberHTML(member){
+ const emoji=member.emoji||"😊";
+ const color=/^#[0-9a-f]{3,8}$/i.test(member.color||"")?member.color:"#ffe4eb";
+ const mine=isMine(member.user_id);
+ const roleLabel=member.role==="owner"?"Familienadministrator":"Familienmitglied";
+
+ return `<div class="member">
+ <div class="avatar" style="background:${escapeHTML(color)}">${escapeHTML(emoji)}</div>
+ <div style="min-width:0">
+ <strong>${escapeHTML(member.display_name||"Familienmitglied")}${mine?" (Du)":""}</strong>
+ <small><span class="member-status"></span>${roleLabel}</small>
+ </div></div>`;
+}
+
+function renderMembers(){
+ $("#membersList").innerHTML=state.members.length?
+  state.members.map(memberHTML).join(""):'<div class="empty">Noch keine Familienmitglieder vorhanden.</div>';
+
+ $("#homeMembers").innerHTML=state.members.length?
+  state.members.slice(0,8).map(memberHTML).join(""):'<div class="empty">Noch keine Mitglieder.</div>';
+
+ $("#chatMembers").innerHTML=state.members.map(memberHTML).join("");
+ $("#memberCount").textContent=state.members.length+" Mitglieder";
+ $("#statMembers").textContent=state.members.length;
+}
+
+function renderTaskOwners(){
+ const select=$("#taskOwner");
+ if(!select)return;
+
+ const previous=select.value;
+ select.innerHTML='<option value="">Niemand bestimmtes</option>'+
+  state.members.map(member=>`<option value="${escapeHTML(member.user_id)}">${escapeHTML(member.display_name)}</option>`).join("");
+
+ if(state.members.some(member=>member.user_id===previous)){
+  select.value=previous;
+ }
+}
+
+/* CHAT */
+function renderMessages(){
+ const container=$("#chatMessages");
+ if(!container)return;
+
+ if(!state.messages.length){
+  container.innerHTML='<div class="empty">💌<br>Noch ist es hier ganz ruhig.<br>Schreibt die erste Nachricht!</div>';
+  $("#statMessages").textContent="0";
+  return;
+ }
+
+ container.innerHTML=state.messages.map(message=>{
+  const member=memberByUser(message.sender_id);
+  const mine=isMine(message.sender_id);
+  const sender=mine?"Du":(member?.display_name||"Familienmitglied");
+  const time=new Date(message.created_at).toLocaleString("de-DE",{
+   day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"
+  });
+
+  return `<div class="message ${mine?"mine":""}">
+   <div class="message-meta">${escapeHTML(sender)} · ${escapeHTML(time)}</div>
+   <p>${escapeHTML(message.text)}</p>
+  </div>`;
+ }).join("");
+
+ $("#statMessages").textContent=state.messages.length;
+ container.scrollTop=container.scrollHeight;
+}
+
+$("#chatForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+
+ const input=$("#chatInput");
+ const textValue=input.value.trim();
+ if(!textValue)return;
+
+ setBusy(form,true);
+
+ try{
+  const {error}=await db.from("tc_messages").insert({
+   family_id:state.family.id,
+   sender_id:state.user.id,
+   text:textValue
+  });
+  if(error)throw error;
+  input.value="";
+ }catch(error){
+  console.error("Nachricht konnte nicht gesendet werden:",error);
+  toast("Nachricht konnte nicht gesendet werden: "+friendlyError(error));
+ }finally{
+  setBusy(form,false);
+ }
+});
+
+/* AUFGABEN */
+function renderTasks(){
+ const open=state.tasks.filter(task=>!task.done);
+ const target=$("#tasksList");
+
+ if(!state.tasks.length){
+  target.innerHTML='<div class="empty">✨<br>Noch keine Aufgaben.<br>Legt eure erste gemeinsame Aufgabe an!</div>';
+ }else{
+  target.innerHTML=state.tasks.map(task=>{
+   const owner=memberByUser(task.owner_id);
+   return `<div class="task-row ${task.done?"done":""}">
+   <input class="check" type="checkbox" data-task-toggle="${escapeHTML(task.id)}" ${task.done?"checked":""} aria-label="Aufgabe erledigt">
+   <div class="row-content"><strong>${escapeHTML(task.title)}</strong><small>${owner?"Für "+escapeHTML(owner.display_name):"Für alle"} · ${task.due?escapeHTML(formatDate(task.due)):"Ohne Fälligkeitsdatum"}</small></div>
+   <span class="points">⭐ ${Number(task.points)||0}</span>
+   <button class="danger" data-task-delete="${escapeHTML(task.id)}" title="Aufgabe löschen">×</button>
+   </div>`;
+  }).join("");
+ }
+
+ $("#homeTasks").innerHTML=open.length?
+  open.slice(0,4).map(task=>`<div class="task-row"><div class="row-content"><strong>${escapeHTML(task.title)}</strong><small>${task.due?escapeHTML(formatDate(task.due)):"Ohne Datum"}</small></div><span class="points">⭐ ${Number(task.points)||0}</span></div>`).join(""):'<div class="empty">Alles erledigt! 🎉</div>';
+
+ $("#statTasks").textContent=open.length;
+}
+
+$("#taskForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const form=event.currentTarget;
+ const title=$("#taskTitle").value.trim();
+ if(!title)return;
+
+ const ownerId=$("#taskOwner").value||null;
+ const due=$("#taskDue").value||null;
+ const points=Math.min(100,Math.max(0,Number($("#taskPoints").value)||0));
+ setBusy(form,true);
+
+ try{
+  const {error}=await db.from("tc_tasks").insert({
+   family_id:state.family.id,title,owner_id:ownerId,due,points,
+   done:false,created_by:state.user.id
+  });
+  if(error)throw error;
+
+  form.reset();
+  $("#taskPoints").value=5;
+  toast("Aufgabe wurde hinzugefügt ✨");
+  await loadTasksOnly();
+ }catch(error){
+  console.error("Aufgabe konnte nicht gespeichert werden:",error);
+  toast("Aufgabe konnte nicht gespeichert werden: "+friendlyError(error));
+ }finally{
+  setBusy(form,false);
+ }
+});
+
+async function loadTasksOnly(){
+ const {data,error}=await db.from("tc_tasks").select("*")
+  .eq("family_id",state.family.id).order("created_at",{ascending:false});
+ if(error)throw error;
+ state.tasks=data||[];
+ renderTasks();
+}
+
+$("#tasksList").addEventListener("change",async event=>{
+ const id=event.target.dataset.taskToggle;
+ if(!id)return;
+
+ const task=state.tasks.find(item=>String(item.id)===String(id));
+ if(!task)return;
+ event.target.disabled=true;
+
+ try{
+  const {error}=await db.from("tc_tasks")
+   .update({done:event.target.checked}).eq("id",id);
+  if(error)throw error;
+  await loadTasksOnly();
+ }catch(error){
+  console.error("Aufgabe konnte nicht aktualisiert werden:",error);
+  toast("Aufgabe konnte nicht aktualisiert werden: "+friendlyError(error));
+  event.target.checked=!event.target.checked;
+ }finally{
+  event.target.disabled=false;
+ }
+});
+
+$("#tasksList").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-task-delete]");
+ if(!button)return;
+
+ const id=button.dataset.taskDelete;
+ if(!confirm("Möchtest du diese Aufgabe wirklich löschen?"))return;
+ button.disabled=true;
+
+ try{
+  const {error}=await db.from("tc_tasks").delete().eq("id",id);
+  if(error)throw error;
+  await loadTasksOnly();
+  toast("Aufgabe gelöscht.");
+ }catch(error){
+  console.error("Aufgabe konnte nicht gelöscht werden:",error);
+  toast("Löschen nicht möglich: "+friendlyError(error));
+ }finally{
+  button.disabled=false;
+ }
+});
+
+/* KALENDER */
+function renderEvents(){
+ const list=$("#calendarList");
+ const sorted=[...state.events].sort((a,b)=>(a.event_date||"").localeCompare(b.event_date||""));
+
+ if(!sorted.length){
+  list.innerHTML='<div class="empty">🗓️<br>Noch keine Termine eingetragen.<br>Plant etwas Schönes zusammen!</div>';
+ }else{
+  list.innerHTML=sorted.map(event=>{
+   const date=shortDate(event.event_date);
+   return `<div class="event-row">
+   <div class="date-box"><strong>${escapeHTML(date.day)}</strong><small>${escapeHTML(date.month)}</small></div>
+   <div class="row-content"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.category||"Familie")} · ${escapeHTML(formatDate(event.event_date))}</small>${event.note?`<small>${escapeHTML(event.note)}</small>`:""}</div>
+   <button class="danger" data-event-delete="${escapeHTML(event.id)}" title="Termin löschen">×</button>
+   </div>`;
+  }).join("");
+ }
+
+ const today=localDateISO();
+ const upcoming=sorted.filter(event=>!event.event_date||event.event_date>=today);
+
+ $("#homeEvents").innerHTML=upcoming.length?
+  upcoming.slice(0,4).map(event=>{
+   const date=shortDate(event.event_date);
+   return `<div class="event-row"><div class="date-box"><strong>${escapeHTML(date.day)}</strong><small>${escapeHTML(date.month)}</small></div><div class="row-content"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.category||"Familie")}</small></div></div>`;
+  }).join(""):'<div class="empty">Keine kommenden Termine eingetragen.</div>';
+
+ $("#statEvents").textContent=state.events.length;
+}
+
+$("#eventForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const form=event.currentTarget;
+ const title=$("#eventTitle").value.trim();
+ const date=$("#eventDate").value;
+ if(!title||!date)return;
+
+ setBusy(form,true);
+
+ try{
+  const {error}=await db.from("tc_events").insert({
+   family_id:state.family.id,
+   title,event_date:date,
+   category:$("#eventCategory").value,
+   note:$("#eventNote").value.trim(),
+   created_by:state.user.id
+  });
+  if(error)throw error;
+
+  form.reset();
+  toast("Termin wurde gespeichert 🗓️");
+  await loadEventsOnly();
+ }catch(error){
+  console.error("Termin konnte nicht gespeichert werden:",error);
+  toast("Termin konnte nicht gespeichert werden: "+friendlyError(error));
+ }finally{
+  setBusy(form,false);
+ }
+});
+
+async function loadEventsOnly(){
+ const {data,error}=await db.from("tc_events").select("*")
+  .eq("family_id",state.family.id).order("event_date",{ascending:true});
+ if(error)throw error;
+ state.events=data||[];
+ renderEvents();
+}
+
+$("#calendarList").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-event-delete]");
+ if(!button)return;
+ if(!confirm("Möchtest du diesen Termin wirklich löschen?"))return;
+ button.disabled=true;
+
+ try{
+  const {error}=await db.from("tc_events").delete().eq("id",button.dataset.eventDelete);
+  if(error)throw error;
+  await loadEventsOnly();
+  toast("Termin gelöscht.");
+ }catch(error){
+  console.error("Termin konnte nicht gelöscht werden:",error);
+  toast("Termin konnte nicht gelöscht werden: "+friendlyError(error));
+ }finally{
+  button.disabled=false;
+ }
+});
+
+/* PROFIL */
+$("#profileForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+
+ const displayName=$("#profileName").value.trim();
+ const emoji=$("#profileEmoji").value.trim()||"😊";
+ const birthday=$("#profileBirthday").value||null;
+
+ if(displayName.length<2){
+  toast("Der Anzeigename muss mindestens zwei Zeichen haben.");
+  return;
+ }
+
+ setBusy(form,true);
+ try{
+  const {error}=await db.from("tc_family_members")
+   .update({display_name:displayName,emoji,birthday})
+   .eq("user_id",state.user.id).eq("family_id",state.family.id);
+
+  if(error)throw error;
+  await loadAll();
+  toast("Dein Profil wurde gespeichert 💗");
+ }catch(error){
+  console.error("Profil konnte nicht gespeichert werden:",error);
+  toast("Profil konnte nicht gespeichert werden: "+friendlyError(error));
+ }finally{
+  setBusy(form,false);
+ }
+});
+
+/* DASHBOARD */
+function renderDashboard(){
+ $("#statMembers").textContent=state.members.length;
+ $("#statTasks").textContent=state.tasks.filter(task=>!task.done).length;
+ $("#statEvents").textContent=state.events.length;
+ $("#statMessages").textContent=state.messages.length;
+}
+
+/* NAVIGATION */
+function showPage(page){
+ if(!pageInfo[page])page="home";
+
+ $$(".page").forEach(section=>
+  section.classList.toggle("active",section.id==="page-"+page)
+ );
+
+ $$(".nav button").forEach(button=>
+  button.classList.toggle("active",button.dataset.page===page)
+ );
+
+ $("#pageEyebrow").textContent=pageInfo[page][0];
+ $("#pageTitle").textContent=pageInfo[page][1];
+ $("#pageSubtitle").textContent=pageInfo[page][2];
+
+ if(page==="chat"){
+  const chat=$("#chatMessages");
+  chat.scrollTop=chat.scrollHeight;
+ }
+}
+
+$$(".nav button").forEach(button=>
+ button.addEventListener("click",()=>showPage(button.dataset.page))
+);
+
+$$("[data-goto]").forEach(button=>
+ button.addEventListener("click",()=>showPage(button.dataset.goto))
+);
+
+/* EINLADUNGSCODE KOPIEREN */
+async function copyInvite(){
+ const code=state.family?.invite_code;
+ if(!code){
+  toast("Kein Einladungscode verfügbar.");
+  return;
+ }
+
+ try{
+  await navigator.clipboard.writeText(code);
+  toast("Familiencode kopiert! 💗");
+ }catch(error){
+  console.warn("Clipboard API nicht verfügbar, verwende den Browser-Fallback:",error);
+  const temp=document.createElement("textarea");
+  temp.value=code;
+  temp.setAttribute("readonly","");
+  temp.style.position="fixed";
+  temp.style.opacity="0";
+  document.body.appendChild(temp);
+  temp.select();
+  const copied=document.execCommand("copy");
+  temp.remove();
+  if(copied){
+   toast("Familiencode kopiert! 💗");
+  }else{
+   console.error("Der Einladungscode konnte nicht in die Zwischenablage kopiert werden.");
+   toast("Kopieren nicht möglich. Bitte markiere den Code und kopiere ihn manuell.");
+  }
+ }
+}
+
+["copyInviteTop","copyInviteHome","copyInviteMembers","copyInviteSettings"].forEach(id=>{
+ $("#"+id).addEventListener("click",copyInvite);
+});
+
+/* REALTIME */
+async function subscribeRealtime(){
+ const familyId=state.family.id;
+ if(state.channel){
+  const previousChannel=state.channel;
+  state.channel=null;
+  const removal=await db.removeChannel(previousChannel);
+  if(removal!=="ok")console.warn("Der vorherige Familien-Realtime-Channel wurde nicht regulär entfernt:",removal);
+ }
+
+ state.channel=db.channel("teamcall-family-"+familyId)
+ .on("postgres_changes",{
+  event:"*",schema:"public",table:"tc_family_members",
+  filter:"family_id=eq."+familyId
+ },async()=>{
+  if(state.family?.id!==familyId)return;
+  try{
+   const {data,error}=await db.from("tc_family_members")
+    .select("*").eq("family_id",familyId)
+    .order("joined_at",{ascending:true});
+   if(error)throw error;
+   if(state.family?.id!==familyId)return;
+
+   state.members=data||[];
+   state.myMember=state.members.find(member=>member.user_id===state.user.id)||state.myMember;
+   updateIdentity();
+   renderMembers();
+   renderMessages();
+   renderTaskOwners();
+  }catch(error){console.error("Familienmitglieder konnten nicht aktualisiert werden:",error)}
+ })
+ .on("postgres_changes",{
+  event:"*",schema:"public",table:"tc_messages",
+  filter:"family_id=eq."+familyId
+ },async()=>{
+  if(state.family?.id!==familyId)return;
+  try{
+   const {data,error}=await db.from("tc_messages")
+    .select("*").eq("family_id",familyId)
+    .order("created_at",{ascending:true}).limit(150);
+   if(error)throw error;
+   if(state.family?.id!==familyId)return;
+   state.messages=data||[];
+   renderMessages();
+   $("#statMessages").textContent=state.messages.length;
+  }catch(error){console.error("Familiennachrichten konnten nicht aktualisiert werden:",error)}
+ })
+ .on("postgres_changes",{
+  event:"*",schema:"public",table:"tc_tasks",
+  filter:"family_id=eq."+familyId
+ },async()=>{
+  if(state.family?.id!==familyId)return;
+  try{await loadTasksOnly()}catch(error){console.error("Familienaufgaben konnten nicht aktualisiert werden:",error)}
+ })
+ .on("postgres_changes",{
+  event:"*",schema:"public",table:"tc_events",
+  filter:"family_id=eq."+familyId
+ },async()=>{
+  if(state.family?.id!==familyId)return;
+  try{await loadEventsOnly()}catch(error){console.error("Familientermine konnten nicht aktualisiert werden:",error)}
+ })
+ .subscribe((status,error)=>{
+  if(status==="SUBSCRIBED")setStatus("Live verbunden");
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+   if(error)console.error("Familien-Realtime-Verbindung:",error);
+   setStatus("Live-Synchronisierung gestört",true);
+  }
+  if(status==="CLOSED")setStatus("Live-Synchronisierung getrennt",true);
+ });
+}
+
+/* AKTUALISIEREN UND ABMELDEN */
+async function refreshAll(){
+ try{
+  await loadAll();
+  toast("Familienbereich aktualisiert.");
+ }catch(error){
+  console.error("Familienbereich konnte nicht synchronisiert werden:",error);
+  setStatus("Synchronisierung fehlgeschlagen",true);
+  toast(friendlyError(error));
+ }
+}
+
+$("#refreshButton").addEventListener("click",refreshAll);
+$("#manualSync").addEventListener("click",refreshAll);
+
+async function logout(){
+ try{
+  if(state.channel){
+   const previousChannel=state.channel;
+   state.channel=null;
+   const removal=await db.removeChannel(previousChannel);
+   if(removal!=="ok")console.warn("Der Familien-Realtime-Channel wurde nicht regulär entfernt:",removal);
+  }
+
+  const {error}=await db.auth.signOut();
+  if(error)throw error;
+ }catch(error){
+  console.error("Abmeldung:",error);
+  toast("Abmelden war nicht möglich. Bitte versuche es erneut.");
+  return;
+ }
+
+ state.user=null;
+ state.family=null;
+ state.myMember=null;
+ state.members=[];
+ state.messages=[];
+ state.tasks=[];
+ state.events=[];
+
+ showScreen("auth");
+ setAuthMode("login");
+ $("#authForm").reset();
+}
+
+/* ABMELDEN */
+$("#logoutButton").addEventListener("click",logout);
+
+/* ANRUF-VORSCHAU */
+$("#demoCallButton").addEventListener("click",()=>
+ $("#callPreview").classList.remove("hidden")
+);
+$("#closeCallPreview").addEventListener("click",()=>
+ $("#callPreview").classList.add("hidden")
+);
+
+/* PWA-INSTALLATION */
+const installAppButton=$("#installAppButton");
+const installAppHelp=$("#installAppHelp");
+const isInstalledApp=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+
+if(isInstalledApp){
+ installAppButton.disabled=true;
+ installAppButton.textContent="✓ App installiert";
+ installAppHelp.textContent="TeamCall Family ist auf diesem Gerät installiert.";
+}else if(/iphone|ipad|ipod/i.test(navigator.userAgent)){
+ installAppHelp.textContent="Zum Installieren in Safari auf „Teilen“ und anschließend auf „Zum Home-Bildschirm“ tippen.";
+}else{
+ installAppHelp.textContent="Installiere TeamCall Family über diese Schaltfläche oder das Installieren-Symbol in der Adressleiste.";
+}
+
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();
+ pendingInstallPrompt=event;
+});
+
+installAppButton.addEventListener("click",async()=>{
+ if(!pendingInstallPrompt){
+  toast(/iphone|ipad|ipod/i.test(navigator.userAgent)
+   ?"Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“."
+   :"Öffne das Browsermenü und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“."
+  );
+  return;
+ }
+
+ try{
+  await pendingInstallPrompt.prompt();
+  const choice=await pendingInstallPrompt.userChoice;
+  if(choice.outcome==="accepted")toast("TeamCall Family wird installiert. 💗");
+ }catch(error){
+  console.error("PWA-Installation konnte nicht gestartet werden:",error);
+  toast("Die Installation konnte gerade nicht gestartet werden.");
+ }finally{
+  pendingInstallPrompt=null;
+ }
+});
+
+window.addEventListener("appinstalled",()=>{
+ pendingInstallPrompt=null;
+ installAppButton.disabled=true;
+ installAppButton.textContent="✓ App installiert";
+ installAppHelp.textContent="TeamCall Family ist auf diesem Gerät installiert.";
+ toast("TeamCall Family wurde installiert! 💗");
+});
+
+/* AUTH-STATUS */
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){
+  const previousChannel=state.channel;
+  state.channel=null;
+  if(previousChannel){
+   db.removeChannel(previousChannel).then(result=>{
+    if(result!=="ok")console.warn("Der Familien-Realtime-Channel wurde nach der Abmeldung nicht regulär entfernt:",result);
+   }).catch(error=>console.error("Realtime-Channel konnte nach der Abmeldung nicht entfernt werden:",error));
+  }
+  state.user=null;
+  state.family=null;
+  state.myMember=null;
+  showScreen("auth");
+ }
+});
+
+/* START */
+async function init(){
+ showScreen("auth");
+ setAuthMode("login");
+
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+
+  if(data.session?.user){
+   state.user=data.session.user;
+   await continueAfterLogin();
+  }
+ }catch(error){
+  console.error(error);
+  if(state.user){
+   showScreen("onboard");
+   showError("#onboardError",friendlyError(error));
+  }else{
+   showError("#authError",friendlyError(error));
+  }
+ }
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
