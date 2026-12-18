@@ -991,14 +991,22 @@ function memberHTML(member){
 }
 
 function renderMembers(){
- $("#membersList").innerHTML=state.members.length?
-  state.members.map(memberHTML).join(""):'<div class="empty">Noch keine Familienmitglieder vorhanden.</div>';
+ const setHTML=(selector,value)=>{
+  const element=$(selector);
+  if(element)element.innerHTML=value;
+ };
+ const setText=(selector,value)=>{
+  const element=$(selector);
+  if(element)element.textContent=value;
+ };
 
- $("#homeMembers").innerHTML=state.members.length?
-  state.members.slice(0,8).map(memberHTML).join(""):'<div class="empty">Noch keine Mitglieder.</div>';
-
- $("#memberCount").textContent=state.members.length+" Mitglieder";
- $("#statMembers").textContent=state.members.length;
+ setHTML("#membersList",state.members.length?
+  state.members.map(memberHTML).join(""):'<div class="empty">Noch keine Familienmitglieder vorhanden.</div>');
+ setHTML("#homeMembers",state.members.length?
+  state.members.slice(0,8).map(memberHTML).join(""):'<div class="empty">Noch keine Mitglieder.</div>');
+ setText("#memberCount",state.members.length+" Mitglieder");
+ setText("#statMessages",state.messages.length);
+ setText("#statMembers",state.members.length);
  renderChatTargets();
 }
 
