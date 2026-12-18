@@ -997,9 +997,9 @@ function renderMembers(){
  $("#homeMembers").innerHTML=state.members.length?
   state.members.slice(0,8).map(memberHTML).join(""):'<div class="empty">Noch keine Mitglieder.</div>';
 
- $("#chatMembers").innerHTML=state.members.map(memberHTML).join("");
  $("#memberCount").textContent=state.members.length+" Mitglieder";
  $("#statMembers").textContent=state.members.length;
+ renderChatTargets();
 }
 
 function renderTaskOwners(){
