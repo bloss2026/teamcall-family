@@ -354,7 +354,7 @@ h1{font:800 clamp(24px,3vw,34px) Manrope;margin:5px 0}
 <section id="page-settings" class="page">
 <div class="grid settings-grid">
 <div class="card"><div class="card-head"><h2>Familienbereich</h2></div><div class="field"><label>Familienname</label><input id="settingsFamilyName" disabled></div><div class="field" style="margin-top:12px"><label>Einladungscode</label><input id="settingsInviteCode" readonly></div><button class="secondary" id="copyInviteSettings" style="margin-top:12px">Code kopieren</button></div>
-<div class="card"><div class="card-head"><h2>Dein Konto</h2></div><div class="field"><label>Angemeldete E-Mail</label><input id="settingsEmail" disabled></div><div class="field" style="margin-top:12px"><label>Dein Anzeigename</label><input id="settingsDisplayName" disabled></div><button id="logoutButton" class="danger" style="margin-top:18px">Abmelden</button></div>
+<div class="card"><div class="card-head"><h2>Dein Konto &amp; Profil</h2></div><div class="field"><label>Angemeldete E-Mail</label><input id="settingsEmail" disabled></div><form id="settingsProfileForm" class="form-card" style="margin-top:12px"><div class="field"><label>Dein Anzeigename</label><input id="settingsProfileName" required maxlength="40"></div><div class="inline-fields"><div class="field"><label>Dein Emoji</label><input id="settingsProfileEmoji" maxlength="8" placeholder="😊"></div><div class="field"><label>Geburtstag</label><input id="settingsProfileBirthday" type="date"></div></div><button class="primary" type="submit">Eigenes Profil speichern</button></form><button id="logoutButton" class="danger" style="margin-top:18px">Abmelden</button></div>
 </div>
 <div class="card" style="margin-top:18px"><div class="card-head"><h2>Synchronisierung</h2><span id="connectionState" class="points">Verbunden</span></div><p class="subtitle">Familienmitglieder, Chatnachrichten, Aufgaben und Termine werden über Supabase synchronisiert. Änderungen werden bei aktiver Internetverbindung automatisch aktualisiert.</p><button id="manualSync" class="secondary">Jetzt synchronisieren</button><div style="margin-top:18px"><button id="installAppButton" class="secondary" type="button">📲 App installieren</button><p id="installAppHelp" class="subtitle" style="font-size:12px;margin:8px 0 0">Installiere TeamCall Family auf diesem Gerät. Für Familieninhalte ist eine Internetverbindung erforderlich.</p></div></div>
 </section>
@@ -423,7 +423,7 @@ const $$=selector=>[...document.querySelectorAll(selector)];
 let pendingInstallPrompt=null;
 
 const state={
- user:null,family:null,myMember:null,members:[],messages:[],
+ user:null,family:null,myMember:null,members:[],messages:[],chatRecipients:[],
  tasks:[],events:[],channel:null,authMode:"login",busy:false
 };
 
@@ -818,13 +818,66 @@ function updateIdentity(){
  $("#settingsInviteCode").value=state.family?.invite_code||"";
  $("#settingsFamilyName").value=state.family?.name||"";
  $("#settingsEmail").value=state.user?.email||"";
- $("#settingsDisplayName").value=name;
  $("#profileName").value=state.myMember?.display_name||"";
  $("#profileEmoji").value=emoji;
  $("#profileBirthday").value=state.myMember?.birthday||"";
+ $("#settingsProfileName").value=state.myMember?.display_name||"";
+ $("#settingsProfileEmoji").value=emoji;
+ $("#settingsProfileBirthday").value=state.myMember?.birthday||"";
 }
 
 /* ALLE DATEN LADEN */
+function openChatDatabase(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open("teamcall-family-chat",1);
+  request.onupgradeneeded=()=>{
+   const database=request.result;
+   if(!database.objectStoreNames.contains("messages")){
+    const store=database.createObjectStore("messages",{keyPath:"id"});
+    store.createIndex("family_id","family_id",{unique:false});
+   }
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+async function readLocalChatMessages(familyId){
+ const database=await openChatDatabase();
+ return new Promise((resolve,reject)=>{
+  const transaction=database.transaction("messages","readonly");
+  const index=transaction.objectStore("messages").index("family_id");
+  const request=index.getAll(familyId);
+  request.onsuccess=()=>resolve(request.result||[]);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+async function writeLocalChatMessages(familyId,messages){
+ if(!messages.length)return;
+ const database=await openChatDatabase();
+ return new Promise((resolve,reject)=>{
+  const transaction=database.transaction("messages","readwrite");
+  const store=transaction.objectStore("messages");
+  messages.forEach(message=>store.put({...message,family_id:familyId}));
+  transaction.oncomplete=()=>resolve();
+  transaction.onerror=()=>reject(transaction.error);
+ });
+}
+
+async function acknowledgeVisibleMessages(){
+ if(!state.user||!state.family)return;
+ const unread=state.messages.filter(message=>
+  message.sender_id!==state.user.id &&
+  !message.__deliveryRequested
+ );
+ for(const message of unread){
+  message.__deliveryRequested=true;
+  const {error}=await db.rpc("tc_acknowledge_message",{p_message_id:message.id,p_read:false});
+  if(error)console.error("Zustellung konnte nicht bestätigt werden:",error);
+ }
+}
+
 async function loadAll(){
  setStatus("Synchronisiere …");
 
@@ -832,7 +885,8 @@ async function loadAll(){
   db.from("tc_family_members").select("*").eq("family_id",state.family.id).order("joined_at",{ascending:true}),
   db.from("tc_messages").select("*").eq("family_id",state.family.id).order("created_at",{ascending:true}).limit(150),
   db.from("tc_tasks").select("*").eq("family_id",state.family.id).order("created_at",{ascending:false}),
-  db.from("tc_events").select("*").eq("family_id",state.family.id).order("event_date",{ascending:true})
+  db.from("tc_events").select("*").eq("family_id",state.family.id).order("event_date",{ascending:true}),
+  db.from("tc_message_recipients").select("*").eq("family_id",state.family.id)
  ]);
 
  for(const result of results){
@@ -840,14 +894,20 @@ async function loadAll(){
  }
 
  state.members=results[0].data||[];
- state.messages=results[1].data||[];
+ const serverMessages=results[1].data||[];
+ const localMessages=await readLocalChatMessages(state.family.id);
+ const byId=new Map([...localMessages,...serverMessages].map(message=>[message.id,message]));
+ state.messages=[...byId.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ await writeLocalChatMessages(state.family.id,serverMessages);
  state.tasks=results[2].data||[];
  state.events=results[3].data||[];
+ state.chatRecipients=results[4].data||[];
 
  state.myMember=state.members.find(member=>member.user_id===state.user.id)||state.myMember;
 
  updateIdentity();
  renderAll();
+ await acknowledgeVisibleMessages();
  setStatus("Synchronisiert");
 }
 
@@ -918,15 +978,28 @@ function renderMessages(){
   const time=new Date(message.created_at).toLocaleString("de-DE",{
    day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"
   });
+   const receipts=mine?state.chatRecipients.filter(recipient=>recipient.message_id===message.id):[];
+   const delivered=receipts.filter(recipient=>recipient.delivered_at).length;
+   const read=receipts.filter(recipient=>recipient.read_at).length;
+   const status=mine?` · ${delivered}/${receipts.length} zugestellt${read?` · ${read} gelesen`:""}`:"";
 
   return `<div class="message ${mine?"mine":""}">
-   <div class="message-meta">${escapeHTML(sender)} · ${escapeHTML(time)}</div>
+    <div class="message-meta">${escapeHTML(sender)} · ${escapeHTML(time)}${escapeHTML(status)}</div>
    <p>${escapeHTML(message.text)}</p>
   </div>`;
  }).join("");
 
  $("#statMessages").textContent=state.messages.length;
  container.scrollTop=container.scrollHeight;
+
+ if($("#page-chat")?.classList.contains("active")){
+  state.messages.filter(message=>message.sender_id!==state.user?.id).forEach(async message=>{
+   if(message.__readRequested)return;
+   message.__readRequested=true;
+   const {error}=await db.rpc("tc_acknowledge_message",{p_message_id:message.id,p_read:true});
+   if(error)console.error("Lesebestätigung konnte nicht gespeichert werden:",error);
+  });
+ }
 }
 
 $("#chatForm").addEventListener("submit",async event=>{
@@ -940,12 +1013,14 @@ $("#chatForm").addEventListener("submit",async event=>{
  setBusy(form,true);
 
  try{
-  const {error}=await db.from("tc_messages").insert({
-   family_id:state.family.id,
-   sender_id:state.user.id,
-   text:textValue
+  const {data:rpcMessageId,error}=await db.rpc("tc_send_family_message",{
+   p_family_id:state.family.id,
+   p_text:textValue
   });
-  if(error)throw error;
+   if(error)throw error;
+   if(!rpcMessageId){
+   throw new Error("Die Nachricht wurde ohne Nachrichten-ID gesendet.");
+  }
   input.value="";
  }catch(error){
   console.error("Nachricht konnte nicht gesendet werden:",error);
@@ -1151,16 +1226,17 @@ $("#calendarList").addEventListener("click",async event=>{
 });
 
 /* PROFIL */
-$("#profileForm").addEventListener("submit",async event=>{
- event.preventDefault();
- const form=event.currentTarget;
-
- const displayName=$("#profileName").value.trim();
- const emoji=$("#profileEmoji").value.trim()||"😊";
- const birthday=$("#profileBirthday").value||null;
+async function saveOwnProfile(form,displayName,emoji,birthday){
+ displayName=displayName.trim();
+ emoji=emoji.trim()||"😊";
+ birthday=birthday||null;
 
  if(displayName.length<2){
   toast("Der Anzeigename muss mindestens zwei Zeichen haben.");
+  return;
+ }
+ if(!state.user?.id||!state.family?.id){
+  toast("Bitte melde dich erneut an.");
   return;
  }
 
@@ -1179,6 +1255,16 @@ $("#profileForm").addEventListener("submit",async event=>{
  }finally{
   setBusy(form,false);
  }
+}
+
+$("#profileForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ await saveOwnProfile(event.currentTarget,$("#profileName").value,$("#profileEmoji").value,$("#profileBirthday").value);
+});
+
+$("#settingsProfileForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ await saveOwnProfile(event.currentTarget,$("#settingsProfileName").value,$("#settingsProfileEmoji").value,$("#settingsProfileBirthday").value);
 });
 
 /* DASHBOARD */
@@ -1330,6 +1416,17 @@ async function subscribeRealtime(){
    renderMessages();
    $("#statMessages").textContent=state.messages.length;
   }catch(error){console.error("Familiennachrichten konnten nicht aktualisiert werden:",error)}
+ })
+ .on("postgres_changes",{
+  event:"*",schema:"public",table:"tc_message_recipients",
+  filter:"family_id=eq."+familyId
+ },async()=>{
+  if(state.family?.id!==familyId)return;
+  const {data,error}=await db.from("tc_message_recipients")
+   .select("*").eq("family_id",familyId);
+  if(error){console.error("Zustellstatus konnte nicht aktualisiert werden:",error);return;}
+  state.chatRecipients=data||[];
+  renderMessages();
  })
  .on("postgres_changes",{
   event:"*",schema:"public",table:"tc_tasks",
