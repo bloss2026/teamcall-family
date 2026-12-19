@@ -1,7 +1,7 @@
 "use strict";
 
 const CACHE_PREFIX = "teamcall-family-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v16";
+const CACHE_NAME = CACHE_PREFIX + "v17";
 const PUSH_URL = "./";
 const APP_SHELL = [
   "./",

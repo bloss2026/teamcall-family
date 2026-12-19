@@ -474,7 +474,9 @@ if(!window.supabase){
  return;
 }
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+});
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 let pendingInstallPrompt=null;
@@ -1177,6 +1179,17 @@ $("#chatForm").addEventListener("submit",async event=>{
  setBusy(form,true);
 
  try{
+   const {data:sessionData,error:sessionError}=await db.auth.getSession();
+   if(sessionError)throw sessionError;
+   let session=sessionData.session;
+   if(!session)throw new Error("Bitte melde dich erneut an.");
+   const expiresAt=Number(session.expires_at||0)*1000;
+   if(expiresAt && expiresAt<Date.now()+60*1000){
+    const {data:refreshed,error:refreshError}=await db.auth.refreshSession();
+    if(refreshError)throw refreshError;
+    session=refreshed.session;
+    if(!session)throw new Error("Bitte melde dich erneut an.");
+   }
    let rpcName="tc_send_family_message";
    let rpcArgs={p_family_id:state.family.id,p_text:textValue};
    if(state.chatTarget.type==="direct"){
@@ -1210,6 +1223,13 @@ $("#chatForm").addEventListener("submit",async event=>{
   input.value="";
  }catch(error){
   console.error("Nachricht konnte nicht gesendet werden:",error);
+   const authExpired=/jwt|token|session|abgelaufen/i.test(String(error?.message||error||""));
+   if(authExpired){
+    await db.auth.signOut();
+    showScreen("auth");
+    showError("#authError","Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.");
+    return;
+   }
   toast("Nachricht konnte nicht gesendet werden: "+friendlyError(error));
  }finally{
   setBusy(form,false);
@@ -1859,8 +1879,17 @@ async function init(){
   if(error)throw error;
 
   if(data.session?.user){
-   state.user=data.session.user;
-   await continueAfterLogin();
+   const {data:userData,error:userError}=await db.auth.getUser();
+   if(userError){
+    await db.auth.signOut();
+    showScreen("auth");
+    showError("#authError","Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.");
+    return;
+   }
+   if(userData.user){
+    state.user=userData.user;
+    await continueAfterLogin();
+   }
   }
  }catch(error){
   console.error(error);
